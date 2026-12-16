@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Guru — Sistem Presensi Digital MUPA</title>
+  <meta name="theme-color" content="#1E3A5F">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192x192.png">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/theme.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              50: '#F0F4F9',
+              100: '#D9E2EE',
+              200: '#B8CBE0',
+              300: '#8FAECD',
+              400: '#5E8BB6',
+              500: '#3D6D9E',
+              600: '#2D5480',
+              700: '#234267',
+              800: '#1E3A5F',
+              900: '#152943',
+              950: '#0D1B2D'
+            },
+            teal: {
+              50: '#F0FDFA',
+              100: '#CCFBF1',
+              200: '#99F6E4',
+              300: '#5EEAD4',
+              400: '#2DD4BF',
+              500: '#14B8A6',
+              600: '#0D9488',
+              700: '#0F766E',
+              800: '#115E59',
+              900: '#134E4A'
+            },
+            emerald: {
+              500: '#10B981',
+              600: '#059669',
+              700: '#047857'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Guru Dashboard Visual Polish — selaras dengan header-siswa & tahan override CSS lain */
+    html body[data-page="guru"] header#guru-header.header-guru {
+      background-color: #1E3A5F !important;
+      background-image: linear-gradient(135deg, #1E3A5F 0%, #172F4D 100%) !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 4px 12px rgba(30, 58, 95, 0.15);
+    }
+  </style>
+</head>
+
+<body data-page="guru" data-guard="guru" data-title="Dashboard Guru"
+  class="bg-[#F8FAFC] text-slate-800 antialiased min-h-screen flex flex-col lg:flex-row">
+  <div id="toast-container" class="fixed top-4 right-4 z-[9999] space-y-2"></div>
+
+  <!-- BACKDROP OVERLAY MOBILE -->
+  <div id="sidebar-overlay"
+    class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden lg:hidden transition-opacity"></div>
+
+  <!-- SIDEBAR GURU -->
+  <aside id="sidebar-guru"
+    class="fixed inset-y-0 left-0 w-64 bg-[#1E3A5F] text-white flex flex-col z-50 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out shadow-2xl lg:static lg:shadow-none shrink-0">
+    <!-- Header Sidebar -->
+    <div class="p-5 flex items-center gap-3 border-b border-white/10">
+      <img src="/assets/logo1.png" alt="Logo Absensi360"
+        class="w-10 h-10 rounded-xl bg-white/10 p-1 object-contain shrink-0 shadow-sm" style="object-fit: contain;">
+      <div class="min-w-0">
+        <h1 class="font-bold text-sm tracking-wide text-white truncate">SMKS MUPA</h1>
+        <p class="text-xs text-teal-200 truncate">Presensi Guru</p>
+      </div>
+    </div>
+
+    <!-- Identitas Guru di Sidebar -->
+    <div class="p-4 mx-3 my-3 rounded-xl bg-white/5 border border-white/10">
+      <div class="flex items-center gap-3">
+        <button type="button" id="sidebar-avatar" aria-label="Ubah foto profil" title="Klik untuk ubah foto profil"
+          class="mupa-sidebar-avatar-btn relative w-10 h-10 rounded-full bg-teal-500/20 border border-teal-400/40 text-teal-300 flex items-center justify-center font-bold text-sm shrink-0 cursor-pointer group focus:outline-none focus:ring-2 focus:ring-teal-400">
+          <span
+            class="mupa-avatar-frame w-full h-full rounded-full overflow-hidden flex items-center justify-center relative">
+            <img data-avatar-img alt="Foto Profil Guru" class="w-full h-full object-cover hidden"
+              style="object-fit: cover;">
+            <span id="user-initial" data-avatar-initial>G</span>
+            <span
+              class="mupa-avatar-hover hidden sm:flex absolute inset-0 bg-slate-900/45 opacity-0 group-hover:opacity-100 transition-opacity items-center justify-center pointer-events-none">
+              <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </span>
+          </span>
+          <span aria-hidden="true"
+            class="mupa-avatar-cam absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-teal-500 text-white border border-navy-900 shadow flex items-center justify-center pointer-events-none">
+            <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </span>
+        </button>
+        <div class="min-w-0 flex-1">
+          <p id="sidebar-user-name" class="font-semibold text-sm text-white truncate leading-tight">Memuat Guru…</p>
+          <p id="sidebar-user-sub" class="text-xs text-teal-300 truncate mt-0.5">Guru Pengampu</p>
+          <span id="sidebar-wali-badge"
+            class="hidden mt-1 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-500/20 text-teal-200 border border-teal-400/30 truncate max-w-full">Wali Kelas</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Menu Navigasi -->
+    <nav class="flex-1 px-3 py-2 space-y-1 overflow-y-auto">
+      <a href="#section-ringkasan"
+        class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors bg-teal-500/20 text-teal-300 border-l-4 border-teal-400">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        <span>Ringkasan</span>
+      </a>
+      <a href="#section-buka-sesi"
+        class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-slate-300 hover:text-white hover:bg-white/10">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h.01M4 20h4a1 1 0 001-1v-4a1 1 0 00-1-1H4a1 1 0 00-1 1v4a1 1 0 001 1zM4 8h4a1 1 0 001-1V4a1 1 0 00-1-1H4a1 1 0 00-1 1v3a1 1 0 001 1zM14 8h6M14 4h2M20 4h.01" />
+        </svg>
+        <span>Sesi Presensi QR</span>
+      </a>
+      <a href="#section-daftar-hadir"
+        class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-slate-300 hover:text-white hover:bg-white/10">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>Daftar Hadir Live</span>
+      </a>
+      <a href="#section-riwayat-sesi"
+        class="nav-item flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-slate-300 hover:text-white hover:bg-white/10">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>Riwayat Sesi</span>
+      </a>
+      <a href="#section-wali-kelas" id="nav-wali-kelas"
+        class="nav-item hidden flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors text-slate-300 hover:text-white hover:bg-white/10">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span>Wali Kelas</span>
+      </a>
+    </nav>
+
+    <!-- Tombol Logout Sidebar -->
+    <div class="p-4 border-t border-white/10">
+      <button id="sidebar-logout-btn" type="button"
+        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-rose-200 hover:bg-rose-600/20 hover:text-rose-100 transition-colors">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+        </svg>
+        <span>Keluar</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- KONTEN UTAMA -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- TOPBAR / HEADER -->
+    <header id="guru-header"
+      class="header-guru border-b border-navy-700/30 px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md"
+      style="background-color: #1E3A5F; background-image: linear-gradient(135deg, #1E3A5F 0%, #172F4D 100%); color: #FFFFFF;">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Toggle button mobile -->
+        <button id="sidebar-toggle" type="button"
+          class="lg:hidden p-2 -ml-2 rounded-lg text-white/80 hover:bg-white/10 focus:outline-hidden"
+          aria-label="Buka Menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <div class="min-w-0">
+          <h1 class="text-xl font-bold text-white tracking-wide">Beranda Guru</h1>
+          <p class="text-xs text-navy-200">Panel Kontrol Presensi & Sesi Kelas</p>
+        </div>
+      </div>
+
+      <!-- Identitas Guru, Tanggal/Waktu, dan Logout -->
+      <div class="flex items-center justify-between sm:justify-end gap-4">
+        <div class="text-left sm:text-right">
+          <p class="text-sm font-semibold text-white tracking-wide" id="user-name">Bapak/Ibu Guru</p>
+          <div class="flex items-center sm:justify-end gap-2 text-xs text-navy-200 mt-0.5">
+            <span id="current-date">--</span>
+            <span>•</span>
+            <span id="current-time" class="font-mono">--:--:-- WIB</span>
+          </div>
+        </div>
+        <!-- Tombol Logout Cadangan -->
+        <button id="btn-logout-guru" type="button"
+          class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-100 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 transition-colors shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+          <span>Keluar</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN BODY CONTAINER -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full mx-auto">
+
+      <!-- SECTION 1: RINGKASAN & STATISTIK -->
+      <section id="section-ringkasan" class="space-y-4">
+        <!-- Banner Presensi Aktif Live -->
+        <div id="guru-presensi-aktif" class="hidden"></div>
+
+        <!-- 4 Kartu Statistik -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <!-- Total Sesi Dibuat -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-navy-50 text-[#1E3A5F] flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500 font-medium">Total Sesi</p>
+              <h3 id="guru-stat-sesi" class="text-xl sm:text-2xl font-bold text-slate-800 mt-0.5">0</h3>
+            </div>
+          </div>
+
+          <!-- Sesi Aktif -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M5.636 18.364a9 9 0 010-12.728m12.728 0a9 9 0 010 12.728m-9.9-2.829a5 5 0 010-7.07m7.072 0a5 5 0 010 7.07M13 12a1 1 0 11-2 0 1 1 0 012 0z" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500 font-medium">Sesi Aktif</p>
+              <h3 id="guru-stat-aktif" class="text-xl sm:text-2xl font-bold text-emerald-600 mt-0.5">0</h3>
+            </div>
+          </div>
+
+          <!-- Total Presensi Siswa -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500 font-medium">Siswa Presensi</p>
+              <h3 id="guru-stat-presensi" class="text-xl sm:text-2xl font-bold text-slate-800 mt-0.5">0</h3>
+            </div>
+          </div>
+
+          <!-- Mapel Diampu -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-xs text-slate-500 font-medium">Mapel Diampu</p>
+              <h3 id="guru-stat-mapel" class="text-xl sm:text-2xl font-bold text-slate-800 mt-0.5">0</h3>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: BUKA SESI QR & QR ACTIVE CARD -->
+      <section id="section-buka-sesi" class="space-y-6">
+        <!-- FORM BUKA SESI BARU -->
+        <div id="form-sesi-card" class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+          <div
+            class="px-6 py-4 bg-gradient-to-r from-[#1E3A5F] to-[#2D5480] text-white flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-base leading-tight">Buka Sesi Presensi QR</h3>
+              <p class="text-xs text-teal-200 mt-0.5">Pilih mata pelajaran, kelas, dan durasi untuk membuat kode QR
+                presensi</p>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-white/20 text-white">Sesi Baru</span>
+          </div>
+
+          <form id="form-buka-sesi" class="p-6 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <!-- Mata Pelajaran -->
+              <div class="md:col-span-1">
+                <label for="select-mapel" class="block text-xs font-semibold text-slate-700 mb-1">Mata Pelajaran <span
+                    class="text-rose-500">*</span></label>
+                <select id="select-mapel"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                  required>
+                  <option value="">Memuat mata pelajaran…</option>
+                </select>
+              </div>
+
+              <!-- Kelas -->
+              <div>
+                <label for="select-kelas" class="block text-xs font-semibold text-slate-700 mb-1">Kelas <span
+                    class="text-rose-500">*</span></label>
+                <select id="select-kelas"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                  required>
+                  <option value="">Pilih Kelas</option>
+                  <option value="X">Kelas X</option>
+                  <option value="XI">Kelas XI</option>
+                  <option value="XII">Kelas XII</option>
+                </select>
+              </div>
+
+              <!-- Jurusan -->
+              <div>
+                <label for="select-jurusan" class="block text-xs font-semibold text-slate-700 mb-1">Kompetensi Keahlian
+                  / Jurusan <span class="text-rose-500">*</span></label>
+                <select id="select-jurusan"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                  required>
+                  <option value="">Pilih Jurusan</option>
+                  <option value="DPIB">DPIB — Desain Pemodelan dan Informasi Bangunan</option>
+                  <option value="ANIMASI">ANIMASI — Animasi</option>
+                  <option value="TKRO">TKRO — Teknik Kendaraan Ringan Otomotif</option>
+                  <option value="TSM">TSM — Teknik Sepeda Motor</option>
+                  <option value="PBS">PBS — Perbankan Syariah</option>
+                  <option value="RPL">RPL — Rekayasa Perangkat Lunak</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+              <!-- Tanggal -->
+              <div>
+                <label for="select-tanggal" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal <span
+                    class="text-rose-500">*</span></label>
+                <input id="select-tanggal" type="date"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                  required>
+              </div>
+
+              <!-- Jam Mulai -->
+              <div>
+                <label for="select-jam" class="block text-xs font-semibold text-slate-700 mb-1">Waktu Mulai <span
+                    class="text-rose-500">*</span></label>
+                <input id="select-jam" type="time"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors"
+                  required>
+              </div>
+
+              <!-- Durasi -->
+              <div>
+                <label for="select-durasi" class="block text-xs font-semibold text-slate-700 mb-1">Masa Berlaku QR <span
+                    class="text-rose-500">*</span></label>
+                <select id="select-durasi"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors">
+                  <option value="5">5 Menit (Cepat)</option>
+                  <option value="10" selected>10 Menit (Direkomendasikan)</option>
+                  <option value="15">15 Menit</option>
+                  <option value="30">30 Menit</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="pt-4 flex justify-end">
+              <button type="submit"
+                class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-teal-600 to-teal-500 hover:from-teal-700 hover:to-teal-600 text-white font-semibold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h.01M4 20h4a1 1 0 001-1v-4a1 1 0 00-1-1H4a1 1 0 00-1 1v4a1 1 0 001 1zM4 8h4a1 1 0 001-1V4a1 1 0 00-1-1H4a1 1 0 00-1 1v3a1 1 0 001 1zM14 8h6M14 4h2M20 4h.01" />
+                </svg>
+                <span>Buka Sesi & Tampilkan QR</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- KARTU QR AKTIF (MUNCUL SETELAH SESI DIBUKA) -->
+        <div id="qr-sesi-card" class="hidden bg-white border border-teal-200 rounded-2xl shadow-md overflow-hidden">
+          <div
+            class="px-6 py-4 bg-gradient-to-r from-teal-700 to-[#1E3A5F] text-white flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <span
+                class="px-2.5 py-1 bg-white/20 text-white border border-white/30 rounded-full text-xs font-semibold animate-pulse">LIVE</span>
+              <div>
+                <h3 class="font-bold text-base leading-tight">QR Code Presensi Siswa</h3>
+                <p class="text-xs text-teal-200">Tampilkan layar ini kepada siswa di kelas</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="sesi-status-label"
+                class="px-2.5 py-1 bg-emerald-500 text-white rounded-full text-xs font-semibold">Aktif</span>
+              <button onclick="tutupSesi()" type="button"
+                class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white transition-colors">
+                Tutup Sesi
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- BAGIAN KIRI: QR Code + Keterangan Scan (tanpa daftar siswa di bawah QR) -->
+            <div
+              class="lg:col-span-5 flex flex-col items-center justify-center p-4 sm:p-5 bg-slate-50 rounded-2xl border border-slate-200 text-center">
+              <div id="qr-container"
+                class="bg-white p-3 rounded-xl shadow-sm border border-slate-200 flex items-center justify-center min-w-[260px] min-h-[260px] w-full max-w-[286px] mx-auto">
+                <p class="text-slate-400 text-xs">Membuat QR Code…</p>
+              </div>
+              <p class="text-xs text-slate-500 mt-3 font-medium">Scan menggunakan kamera / scanner di Dashboard Siswa
+              </p>
+            </div>
+
+            <!-- BAGIAN KANAN: Sisa Waktu, Mapel/Kelas, Tanggal/Waktu, dan Siswa Sudah Absen -->
+            <div class="lg:col-span-7 space-y-4">
+              <!-- 1. Informasi Sisa Waktu Sesi -->
+              <div
+                class="bg-gradient-to-br from-[#F0F4F9] to-teal-50 border border-teal-100 rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-semibold text-slate-600 uppercase tracking-wider">Sisa Waktu Berlaku</p>
+                  <p class="text-xs text-slate-500 mt-0.5">Durasi sesi: <span id="sesi-durasi-hint">--</span> menit</p>
+                </div>
+                <div id="sesi-countdown"
+                  class="font-mono text-2xl sm:text-3xl font-extrabold text-[#1E3A5F] px-4 py-2 rounded-xl bg-white border border-teal-200 shadow-xs shrink-0">
+                  --:--
+                </div>
+              </div>
+
+              <!-- 2. Informasi Mata Pelajaran & Kelas/Jurusan + 3. Tanggal & Waktu Mulai -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                  <p class="text-xs text-slate-500 font-medium">Mata Pelajaran</p>
+                  <p id="sesi-mapel" class="font-bold text-slate-800 mt-0.5 truncate">-</p>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                  <p class="text-xs text-slate-500 font-medium">Kelas & Jurusan</p>
+                  <p id="sesi-kelas" class="font-bold text-slate-800 mt-0.5 truncate">-</p>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                  <p class="text-xs text-slate-500 font-medium">Tanggal</p>
+                  <p id="sesi-tanggal" class="font-semibold text-slate-800 mt-0.5">-</p>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                  <p class="text-xs text-slate-500 font-medium">Waktu Mulai (Durasi)</p>
+                  <p class="font-semibold text-slate-800 mt-0.5"><span id="sesi-waktu">-</span> (<span
+                      id="sesi-durasi">-</span> mnt)</p>
+                </div>
+              </div>
+
+              <!-- 4. Siswa Sudah Absen (Real-Time di Kanan, Scrollable) -->
+              <div id="daftar-hadir-card"
+                class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+                <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+                  <div>
+                    <h4 class="font-bold text-sm text-slate-800">Siswa Sudah Absen</h4>
+                    <p class="text-[11px] text-slate-500">Diperbarui otomatis saat siswa memindai QR</p>
+                  </div>
+                  <span
+                    class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200 text-xs font-semibold shrink-0">
+                    <strong id="stat-hadir" class="font-mono text-sm">0</strong>
+                    <span>Hadir</span>
+                  </span>
+                </div>
+
+                <div class="max-h-64 overflow-y-auto overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-sm">
+                    <thead
+                      class="sticky top-0 z-10 bg-slate-100 text-slate-600 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider">
+                      <tr>
+                        <th class="py-2.5 px-3 w-10 text-center">No</th>
+                        <th class="py-2.5 px-3">Nama & NIS</th>
+                        <th class="py-2.5 px-3 text-center">Status</th>
+                        <th class="py-2.5 px-3 text-center">Waktu</th>
+                      </tr>
+                    </thead>
+                    <tbody id="daftar-hadir-body" class="divide-y divide-slate-100">
+                      <tr>
+                        <td colspan="4" class="text-center py-6 text-slate-400 text-sm">Belum ada siswa yang melakukan
+                          presensi</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: RIWAYAT & REKAP SESI -->
+      <section id="section-riwayat-sesi" class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-base text-slate-800">Riwayat & Rekap Sesi Presensi</h3>
+            <p class="text-xs text-slate-500">Daftar seluruh sesi presensi yang pernah dibuka oleh Guru</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <div
+              class="hidden sm:flex items-center gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
+              <span>Sesi: <b id="guru-rekap-sesi">0</b></span> •
+              <span>Total Hadir: <b id="guru-rekap-kehadiran">0</b></span> •
+              <span>Aktif: <b id="guru-rekap-aktif">0</b></span>
+            </div>
+            <button onclick="exportRiwayatGuru()" type="button"
+              class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-navy-50 text-[#1E3A5F] hover:bg-navy-100 border border-navy-200 transition-colors flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span>Export CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 text-xs font-bold uppercase">
+                <th class="py-3 px-4">Mata Pelajaran</th>
+                <th class="py-3 px-4">Kelas & Jurusan</th>
+                <th class="py-3 px-4 text-center">Status</th>
+                <th class="py-3 px-4 text-center">Jumlah Hadir</th>
+                <th class="py-3 px-4 text-center">Waktu Buka</th>
+              </tr>
+            </thead>
+            <tbody id="riwayat-sesi-body" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="5" class="text-center py-6 text-slate-400">Belum ada riwayat sesi presensi</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 4: PANEL WALI KELAS (Hanya tampil untuk guru yang ditugaskan sebagai Wali Kelas) -->
+      <section id="section-wali-kelas" class="hidden bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <div class="px-6 py-4 bg-gradient-to-r from-[#1E3A5F] to-[#2D5480] text-white flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-base leading-tight">Panel Wali Kelas</h3>
+            <p class="text-xs text-teal-200 mt-0.5">Area tanggung jawab kelas perwalian (persetujuan izin &amp; sakit siswa)</p>
+          </div>
+          <span id="wali-kelas-badge-nama"
+            class="px-3 py-1 rounded-full text-xs font-semibold bg-white/20 text-white border border-white/25">Kelas: -</span>
+        </div>
+
+        <div class="p-6 space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <p class="text-xs font-medium text-slate-500">Kelas Tanggung Jawab</p>
+              <p id="wali-kelas-detail-nama" class="text-lg font-bold text-[#1E3A5F] mt-1">-</p>
+              <p id="wali-kelas-detail-jurusan" class="text-xs text-slate-500 mt-0.5">-</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <p class="text-xs font-medium text-slate-500">Pengajuan Izin &amp; Sakit</p>
+              <p class="text-sm font-semibold text-slate-700 mt-1">Siap diaktifkan pada Tahap 3</p>
+              <p class="text-xs text-slate-500 mt-0.5">Persetujuan izin dan sakit siswa kelas perwalian.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <p class="text-xs font-medium text-slate-500">Siswa &amp; Rekap Kelas</p>
+              <p class="text-sm font-semibold text-slate-700 mt-1">Siap diaktifkan pada Tahap 3 &amp; 5</p>
+              <p class="text-xs text-slate-500 mt-0.5">Daftar siswa binaan, riwayat keputusan, dan rekap kelas.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- SCRIPTS -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="/js/config.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/supabase.js"></script>
+  <script src="/js/db.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/dashboard-guru.js"></script>
+  <script src="/js/pwa-register.js"></script>
+</body>
+
+</html>

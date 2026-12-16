@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+
+# Secrets / env (JANGAN commit file berisi secret sungguhan)
+.env
+.env.local
+.env.*.local
+.env.*
+!.env.example
+*service*account*.json
+*adminsdk*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Supabase CLI metadata lokal, backup, & dump database
+supabase/.temp/
+.temp/
+supabase/backup/
+supabase/backup_before_migration.sql
+*.dump
+
+# Backup lokal & file scratch
+backup/
+*.bak
+*.bak2
+*.backup
+*.backup-*
+.firebaserc.backup-*
+_db_dump.js
+_test.txt
+__cleanup.cjs
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log

@@ -1,0 +1,16 @@
+{
+  "name": "sistem-presensi-digital-mupa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sistem Presensi Digital SMKS Muhammadiyah Pakem — frontend statis (Firebase Hosting) + Supabase (Auth/DB/RLS).",
+  "scripts": {
+    "serve": "firebase serve",
+    "deploy": "firebase deploy",
+    "deploy:hosting": "firebase deploy --only hosting",
+    "emulators": "firebase emulators:start"
+  },
+  "devDependencies": {
+    "firebase-tools": "^13.0.0"
+  },
+  "notes": "Aplikasi frontend TIDAK memerlukan build step (Tailwind & Supabase via CDN). Firebase CLI & Supabase CLI dipakai untuk deploy/Edge Function. Jalankan 'npm install' hanya bila ingin memakai firebase-tools."
+}

@@ -1,0 +1,144 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ============================================================
+    // HELPER FUNCTIONS (RBAC & INTEGRITAS STATUS PENGGUNA)
+    // ============================================================
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function getUserDoc() {
+      return get(/databases/$(database)/documents/profiles/$(request.auth.uid));
+    }
+
+    function isUserActive() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/profiles/$(request.auth.uid)) &&
+        getUserDoc().data.status == 'aktif';
+    }
+
+    function getUserRole() {
+      return getUserDoc().data.role;
+    }
+
+    function isAdmin() {
+      return isUserActive() && (
+        getUserRole() == 'admin' ||
+        request.auth.token.role == 'admin'
+      );
+    }
+
+    function isGuru() {
+      return isUserActive() && (getUserRole() == 'guru' || isAdmin());
+    }
+
+    function isSiswa() {
+      return isUserActive() && getUserRole() == 'siswa';
+    }
+
+    // ============================================================
+    // 1. PROFILES (/profiles/{userId})
+    // ============================================================
+    match /profiles/{userId} {
+      allow get: if isUserActive() && (isOwner(userId) || isGuru());
+      allow list: if isUserActive() && isGuru();
+      allow create: if false; // Eksklusif via Admin SDK / Cloud Function
+      allow delete: if false; // Akun dilindungi, dilarang hapus via client
+      allow update: if isUserActive() && (
+        isAdmin() ||
+        (
+          isOwner(userId) &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'role', 'status', 'uid', 'id', 'nis', 'created_at', 'createdAt'
+          ])
+        )
+      );
+    }
+
+    // ============================================================
+    // 2. MASTER DATA (KELAS, JURUSAN, MAPEL, SETTINGS)
+    // ============================================================
+    match /kelas/{docId} {
+      allow read: if isUserActive();
+      allow write: if isAdmin();
+    }
+    match /jurusan/{docId} {
+      allow read: if isUserActive();
+      allow write: if isAdmin();
+    }
+    match /mapel/{docId} {
+      allow read: if isUserActive();
+      allow write: if isAdmin();
+    }
+    match /settings/{docId} {
+      allow read: if isUserActive();
+      allow write: if isAdmin();
+    }
+
+    // ============================================================
+    // 3. ATTENDANCE SESSIONS (/attendance_sessions/{sessionId})
+    // Siswa TIDAK diizinkan membaca dokumen sesi langsung untuk
+    // mencegah kebocoran token QR.
+    // ============================================================
+    match /attendance_sessions/{sessionId} {
+      allow get, list: if isUserActive() && isGuru();
+      allow create: if isUserActive() && (isAdmin() || (isGuru() && request.resource.data.guru_id == request.auth.uid));
+      allow update: if isUserActive() && (isAdmin() || (isGuru() && resource.data.guru_id == request.auth.uid));
+      allow delete: if isAdmin();
+    }
+
+    // ============================================================
+    // 4. ATTENDANCE RECORDS (/attendance_records/{recordId})
+    // Seluruh penulisan presensi dikunci eksklusif via Cloud Function
+    // ============================================================
+    match /attendance_records/{recordId} {
+      allow get, list: if isUserActive() && (
+        isAdmin() ||
+        isGuru() ||
+        (isSiswa() && resource.data.siswa_id == request.auth.uid)
+      );
+      allow write: if false; // Mutlak dikelola Cloud Function submitPresensi
+    }
+
+    // ============================================================
+    // 5. PARKING TICKETS (/parking_tickets/{ticketId})
+    // ============================================================
+    match /parking_tickets/{ticketId} {
+      allow get, list: if isUserActive() && (isAdmin() || (isSiswa() && resource.data.siswa_id == request.auth.uid));
+      allow create: if isUserActive() && (isAdmin() || (isSiswa() && request.resource.data.siswa_id == request.auth.uid && request.resource.data.status == 'PARKIR'));
+      allow update: if isUserActive() && (
+        isAdmin() ||
+        (
+          isSiswa() &&
+          resource.data.siswa_id == request.auth.uid &&
+          resource.data.status == 'PARKIR' &&
+          request.resource.data.status == 'SUDAH KELUAR' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'waktu_keluar', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    // ============================================================
+    // 6. ACTIVITY LOGS (/activity_logs/{logId})
+    // ============================================================
+    match /activity_logs/{logId} {
+      allow create: if isSignedIn() && request.resource.data.actor_uid == request.auth.uid;
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // ============================================================
+    // 7. DEFAULT DENY
+    // ============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

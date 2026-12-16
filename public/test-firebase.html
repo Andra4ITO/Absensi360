@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test Harness Terisolasi: Supabase Auth → Firebase Auth Bridge — Absensi360</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192x192.png">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-slate-900 text-slate-100 min-h-screen p-6 antialiased">
+  <div class="max-w-5xl mx-auto space-y-6">
+    <header class="border-b border-slate-800 pb-4 flex items-center justify-between">
+      <div>
+        <h1 class="text-xl font-bold text-white flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+          Test Harness Terisolasi: Supabase Auth → Firebase Bridge
+        </h1>
+        <p class="text-xs text-slate-400 mt-1">
+          Halaman pengujian terisolasi FASE 3.2.1.20 | Supabase: <span class="text-emerald-400 font-mono">pxgpwmseazppgrtnxxfh</span> | Firebase: <span class="text-amber-300 font-mono">ab360new</span>
+        </p>
+      </div>
+      <span class="text-xs bg-slate-800 border border-slate-700 text-emerald-400 px-3 py-1 rounded-full font-mono">
+        FASE 3.2.1.20 Test Bed
+      </span>
+    </header>
+
+    <!-- Panel 1: Hasil Uji Statis & Kontrak Namespace -->
+    <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-5 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm font-semibold text-slate-300 uppercase tracking-wider">
+          1. Verifikasi Kontrak Namespace &amp; Fungsi
+        </h2>
+        <button id="btn-run-checks" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-xs font-semibold rounded-lg transition">
+          Jalankan Ulang Audit Kontrak
+        </button>
+      </div>
+      <div id="diagnostics-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs font-mono">
+        <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-700 flex items-center justify-between">
+          <span>Firebase Config (ab360new):</span>
+          <span id="stat-config" class="text-slate-400">Memeriksa…</span>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-700 flex items-center justify-between">
+          <span>Firebase App (FB.app):</span>
+          <span id="stat-app" class="text-slate-400">Memeriksa…</span>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-700 flex items-center justify-between">
+          <span>Firebase Auth (FB.auth):</span>
+          <span id="stat-auth" class="text-slate-400">Memeriksa…</span>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-700 flex items-center justify-between">
+          <span>Cloud Firestore (FB.db):</span>
+          <span id="stat-db" class="text-slate-400">Memeriksa…</span>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-700 flex items-center justify-between">
+          <span>Supabase Client (window.SB):</span>
+          <span id="stat-sb" class="text-slate-400">Memeriksa…</span>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-700 flex items-center justify-between">
+          <span>SB.invokeFunction():</span>
+          <span id="stat-sb-invoke" class="text-slate-400">Memeriksa…</span>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-700 flex items-center justify-between">
+          <span>Auth.exchangeAuthBridge():</span>
+          <span id="stat-auth-bridge" class="text-slate-400">Memeriksa…</span>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-700 flex items-center justify-between">
+          <span>FirebaseAuth.signInWithCustomToken:</span>
+          <span id="stat-fb-custom" class="text-slate-400">Memeriksa…</span>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-700 flex items-center justify-between">
+          <span>Isolasi Namespace SB vs FB:</span>
+          <span id="stat-supabase-isolation" class="text-slate-400">Memeriksa…</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 2: Simulasi & Pengujian Interaktif Integrasi -->
+    <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-5 shadow-xl">
+      <h2 class="text-sm font-semibold text-slate-300 uppercase tracking-wider mb-4">
+        2. Pengujian Terintegrasi: Supabase Auth &rarr; Firebase Custom Token
+      </h2>
+      <div class="grid md:grid-cols-2 gap-6">
+        <div>
+          <form id="test-bridge-form" class="space-y-3">
+            <div>
+              <label for="test-id" class="block text-xs font-medium text-slate-400 mb-1">Username / NIS</label>
+              <input id="test-id" type="text" placeholder="admin atau NIS siswa" required
+                class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:border-emerald-400 outline-none">
+            </div>
+            <div>
+              <label for="test-pw" class="block text-xs font-medium text-slate-400 mb-1">Password</label>
+              <input id="test-pw" type="password" placeholder="••••••••" required
+                class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:border-emerald-400 outline-none">
+            </div>
+            <div class="flex gap-2 pt-1">
+              <button id="btn-test-login" type="submit"
+                class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl text-sm transition">
+                Uji Login &amp; Bridge Token
+              </button>
+              <button id="btn-test-logout" type="button"
+                class="px-4 py-2 bg-rose-700 hover:bg-rose-600 text-white rounded-xl text-sm transition">
+                Dual Logout
+              </button>
+            </div>
+          </form>
+          <div class="mt-4 p-3 bg-slate-900/80 border border-slate-700 rounded-xl text-xs space-y-1.5 text-slate-400">
+            <p class="font-semibold text-slate-300">Catatan Kontrak Integrasi:</p>
+            <p>&bull; Supabase Auth mengautentikasi kredensial pengguna.</p>
+            <p>&bull; Edge Function <code class="text-indigo-400">auth-bridge</code> menerbitkan Custom Token RS256.</p>
+            <p>&bull; Firebase Auth menukar Custom Token &amp; memastikan <code class="text-amber-400">fbUser.uid === sbUser.id</code>.</p>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between text-xs text-slate-400 border-b border-slate-800 pb-2 mb-3">
+              <span>Status Sesi Sinkronisasi (Supabase &amp; Firebase):</span>
+              <span id="session-badge" class="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-400">
+                Memeriksa Sesi…
+              </span>
+            </div>
+            <div class="space-y-2 text-xs font-mono">
+              <div class="p-2 rounded bg-slate-950 border border-slate-800">
+                <span class="text-slate-500 block mb-0.5">Supabase Auth User:</span>
+                <span id="sb-user-disp" class="text-emerald-400 block truncate">None</span>
+              </div>
+              <div class="p-2 rounded bg-slate-950 border border-slate-800">
+                <span class="text-slate-500 block mb-0.5">Firebase Auth User:</span>
+                <span id="fb-user-disp" class="text-amber-400 block truncate">None</span>
+              </div>
+              <div class="p-2 rounded bg-slate-950 border border-slate-800">
+                <span class="text-slate-500 block mb-0.5">Kesesuaian UID (UID Parity):</span>
+                <span id="uid-parity-disp" class="text-slate-400 font-bold block">N/A</span>
+              </div>
+            </div>
+            <pre id="session-output" class="mt-3 text-[11px] font-mono text-slate-300 bg-slate-950 p-2.5 rounded-lg border border-slate-800 overflow-x-auto whitespace-pre-wrap max-h-40">Menunggu aksi login…</pre>
+          </div>
+          <div id="log-msg" class="mt-3 text-xs p-2.5 rounded-lg hidden font-mono"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 3: Log Aktivitas Konsol -->
+    <section class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-5 shadow-xl">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-semibold text-slate-300 uppercase tracking-wider">
+          3. Log Diagnostik &amp; Hasil Eksekusi Test Harness
+        </h2>
+        <button id="btn-clear-logs" class="text-xs text-slate-400 hover:text-white">Bersihkan Log</button>
+      </div>
+      <div id="console-logs"
+        class="bg-slate-950 border border-slate-800 rounded-xl p-4 font-mono text-xs text-slate-300 h-52 overflow-y-auto space-y-1">
+        <p class="text-slate-500">// Memuat skrip Supabase dan Firebase Modular SDK...</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- Skrip Supabase dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/js/config.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/supabase.js"></script>
+  <script src="/js/db.js"></script>
+  <script src="/js/auth.js"></script>
+
+  <!-- Skrip Firebase dependencies -->
+  <script src="/js/firebase-config.js"></script>
+  <script src="/js/firebase-error.js"></script>
+  <script type="module" src="/js/firebase-init.js"></script>
+  <script type="module" src="/js/firebase-auth.js"></script>
+  <script type="module" src="/js/firebase-firestore.js"></script>
+
+  <!-- Test Harness Controller Script -->
+  <script type="module">
+    const logBox = document.getElementById('console-logs');
+    function log(msg, type = 'info') {
+      const p = document.createElement('p');
+      const time = new Date().toLocaleTimeString('id-ID');
+      p.className = type === 'error' ? 'text-rose-400' : (type === 'success' ? 'text-emerald-400' : (type === 'warn' ? 'text-amber-400' : 'text-slate-300'));
+      p.textContent = `[${time}] ${msg}`;
+      logBox.appendChild(p);
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    document.getElementById('btn-clear-logs').addEventListener('click', () => {
+      logBox.innerHTML = '';
+    });
+
+    // Helper update status badge
+    function setBadge(el, text, isOk, isWarn = false) {
+      el.textContent = text;
+      el.className = isOk ? 'text-emerald-400 font-bold' : (isWarn ? 'text-amber-400 font-bold' : 'text-rose-400 font-bold');
+    }
+
+    // Jalankan pemeriksaan diagnostik bertahap
+    async function runDiagnostics() {
+      log('--- Memulai Audit Diagnostik Kontrak Integrasi ---', 'info');
+
+      // 1. Firebase Config
+      const statConfig = document.getElementById('stat-config');
+      if (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.projectId === 'ab360new') {
+        setBadge(statConfig, 'OK (ab360new)', true);
+        log('Konfigurasi FIREBASE_CONFIG terdeteksi sah untuk project ab360new.', 'success');
+      } else {
+        setBadge(statConfig, 'FAIL', false);
+        log('FIREBASE_CONFIG tidak valid atau tidak mengarah ke ab360new.', 'error');
+      }
+
+      // 2. Supabase Client
+      const statSb = document.getElementById('stat-sb');
+      if (window.SB && typeof window.SB.isReady === 'function' && window.SB.isReady()) {
+        setBadge(statSb, 'OK (Ready)', true);
+        log('Klien Supabase (window.SB) siap dan terhubung ke ' + (window.MUPA?.supabase?.url || '-'), 'success');
+      } else {
+        setBadge(statSb, 'FAIL', false);
+        log('Klien Supabase (window.SB) belum siap.', 'error');
+      }
+
+      // 3. Supabase invokeFunction
+      const statSbInvoke = document.getElementById('stat-sb-invoke');
+      if (window.SB && typeof window.SB.invokeFunction === 'function') {
+        setBadge(statSbInvoke, 'OK (Tersedia)', true);
+      } else {
+        setBadge(statSbInvoke, 'MISSING', false);
+        log('Fungsi window.SB.invokeFunction tidak ditemukan!', 'error');
+      }
+
+      // Tunggu hingga modular init siap (maksimal 3 detik)
+      let attempts = 0;
+      while ((!window.FB || !window.FB.isReady()) && attempts < 30) {
+        await new Promise(r => setTimeout(r, 100));
+        attempts++;
+      }
+
+      // 4. FB App
+      const statApp = document.getElementById('stat-app');
+      if (window.FB && window.FB.app) {
+        setBadge(statApp, 'OK (Initialized)', true);
+      } else {
+        setBadge(statApp, 'FAILED', false);
+      }
+
+      // 5. FB Auth
+      const statAuth = document.getElementById('stat-auth');
+      if (window.FB && window.FB.auth) {
+        setBadge(statAuth, 'OK (Ready)', true);
+      } else {
+        setBadge(statAuth, 'NOT READY', false);
+      }
+
+      // 6. FB DB
+      const statDb = document.getElementById('stat-db');
+      if (window.FB && window.FB.db) {
+        setBadge(statDb, 'OK (Ready)', true);
+      } else {
+        setBadge(statDb, 'NOT READY', false);
+      }
+
+      // 7. Auth.exchangeAuthBridge
+      const statAuthBridge = document.getElementById('stat-auth-bridge');
+      if (window.Auth && typeof window.Auth.exchangeAuthBridge === 'function') {
+        setBadge(statAuthBridge, 'OK (Tersedia)', true);
+        log('Fungsi jembatan window.Auth.exchangeAuthBridge terkonfirmasi hadir.', 'success');
+      } else {
+        setBadge(statAuthBridge, 'MISSING', false);
+        log('window.Auth.exchangeAuthBridge tidak ditemukan!', 'error');
+      }
+
+      // 8. FirebaseAuth.signInWithCustomToken
+      const statFbCustom = document.getElementById('stat-fb-custom');
+      if (window.FirebaseAuth && typeof window.FirebaseAuth.signInWithCustomToken === 'function') {
+        setBadge(statFbCustom, 'OK (Tersedia)', true);
+        log('window.FirebaseAuth.signInWithCustomToken terkonfirmasi hadir.', 'success');
+      } else {
+        setBadge(statFbCustom, 'MISSING', false);
+        log('window.FirebaseAuth.signInWithCustomToken tidak ditemukan!', 'error');
+      }
+
+      // 9. Isolasi Supabase & Firebase
+      const statIso = document.getElementById('stat-supabase-isolation');
+      const authIsolated = window.Auth !== window.FirebaseAuth;
+      const dbIsolated = window.DB !== window.FirebaseDB;
+      if (authIsolated && dbIsolated) {
+        setBadge(statIso, 'TERISOLASI (Aman)', true);
+      } else {
+        setBadge(statIso, 'KONFLIK!', false);
+        log('Peringatan: Namespace Supabase tertimpa oleh Firebase!', 'error');
+      }
+
+      // 10. Periksa Sesi Bersama
+      await updateSessionDisplays();
+    }
+
+    async function updateSessionDisplays() {
+      const sbDisp = document.getElementById('sb-user-disp');
+      const fbDisp = document.getElementById('fb-user-disp');
+      const parityDisp = document.getElementById('uid-parity-disp');
+      const badge = document.getElementById('session-badge');
+      const out = document.getElementById('session-output');
+
+      let sbUser = null;
+      let fbUser = null;
+
+      try {
+        if (window.SB && typeof window.SB.getUser === 'function') {
+          sbUser = await window.SB.getUser();
+        }
+      } catch (e) {}
+
+      try {
+        if (window.FirebaseAuth && typeof window.FirebaseAuth.waitForAuthReady === 'function') {
+          await window.FirebaseAuth.waitForAuthReady();
+        }
+        fbUser = (window.FB && window.FB.auth) ? window.FB.auth.currentUser : null;
+      } catch (e) {}
+
+      sbDisp.textContent = sbUser ? `${sbUser.email || 'User'} (${sbUser.id})` : 'Tidak Ada Sesi Supabase';
+      fbDisp.textContent = fbUser ? `${fbUser.email || 'User'} (${fbUser.uid})` : 'Tidak Ada Sesi Firebase';
+
+      if (sbUser && fbUser) {
+        if (sbUser.id === fbUser.uid) {
+          badge.textContent = 'Sinkron Penuh (Dual Active)';
+          badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-950 text-emerald-300 font-bold';
+          parityDisp.textContent = 'MATCH (100% IDENTIK)';
+          parityDisp.className = 'text-emerald-400 font-bold block';
+          log(`Sesi sinkron penuh: UID ${sbUser.id}`, 'success');
+        } else {
+          badge.textContent = 'UID MISMATCH!';
+          badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono bg-rose-950 text-rose-300 font-bold';
+          parityDisp.textContent = 'MISMATCH (KREDENSIAL BEDA)';
+          parityDisp.className = 'text-rose-400 font-bold block';
+          log(`Peringatan: UID Supabase (${sbUser.id}) != Firebase (${fbUser.uid})!`, 'error');
+        }
+      } else if (sbUser && !fbUser) {
+        badge.textContent = 'Hanya Supabase Aktif';
+        badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono bg-amber-950 text-amber-300';
+        parityDisp.textContent = 'FIREBASE PENDING';
+        parityDisp.className = 'text-amber-400 font-bold block';
+      } else if (!sbUser && fbUser) {
+        badge.textContent = 'ORPHAN FIREBASE SESSION!';
+        badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono bg-rose-950 text-rose-300';
+        parityDisp.textContent = 'DESINKRON (Orphan)';
+        parityDisp.className = 'text-rose-400 font-bold block';
+      } else {
+        badge.textContent = 'Belum Login';
+        badge.className = 'px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-slate-400';
+        parityDisp.textContent = 'TIDAK ADA SESI';
+        parityDisp.className = 'text-slate-400 font-bold block';
+      }
+
+      out.textContent = JSON.stringify({
+        supabase_user: sbUser ? { id: sbUser.id, email: sbUser.email } : null,
+        firebase_user: fbUser ? { uid: fbUser.uid, email: fbUser.email } : null,
+        uid_match: sbUser && fbUser ? (sbUser.id === fbUser.uid) : false
+      }, null, 2);
+    }
+
+    document.getElementById('btn-run-checks').addEventListener('click', runDiagnostics);
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', runDiagnostics);
+    } else {
+      runDiagnostics();
+    }
+
+    // Interaktif Form Login Test
+    const form = document.getElementById('test-bridge-form');
+    const logMsg = document.getElementById('log-msg');
+
+    function showNotice(msg, isErr = false) {
+      logMsg.classList.remove('hidden', 'bg-rose-950', 'text-rose-300', 'bg-emerald-950', 'text-emerald-300', 'border-rose-800', 'border-emerald-800');
+      logMsg.classList.add('border');
+      if (isErr) {
+        logMsg.classList.add('bg-rose-950', 'text-rose-300', 'border-rose-800');
+      } else {
+        logMsg.classList.add('bg-emerald-950', 'text-emerald-300', 'border-emerald-800');
+      }
+      logMsg.textContent = msg;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      logMsg.classList.add('hidden');
+
+      const id = document.getElementById('test-id').value.trim();
+      const pw = document.getElementById('test-pw').value;
+      const btn = document.getElementById('btn-test-login');
+
+      btn.disabled = true;
+      btn.textContent = 'Memproses Login…';
+      log(`[Auth.login] Memulai login via Supabase Auth dengan identifier: ${id}`, 'info');
+
+      try {
+        if (!window.Auth) throw new Error('Modul window.Auth belum termuat.');
+        const res = await window.Auth.login(id, pw);
+        showNotice('Login Supabase berhasil! User role: ' + (res.user?.role || '-'));
+        log(`Login berhasil! Pengguna: ${res.user?.nama || '-'} (Role: ${res.user?.role})`, 'success');
+        await updateSessionDisplays();
+      } catch (err) {
+        showNotice(err.message || 'Login gagal.', true);
+        log('Login gagal: ' + (err.message || err), 'error');
+        await updateSessionDisplays();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Uji Login & Bridge Token';
+      }
+    });
+
+    document.getElementById('btn-test-logout').addEventListener('click', async () => {
+      log('[Auth.logout] Menjalankan Dual Logout atomik...', 'info');
+      if (window.Auth && typeof window.Auth.logout === 'function') {
+        try {
+          // Bersihkan sesi tanpa navigasi keluar dari halaman test harness
+          var sessionKeys = ['mupa_current_user', 'mupa_session_active', 'token', 'user'];
+          sessionKeys.forEach(k => { try { localStorage.removeItem(k); } catch(e){} });
+          await Promise.allSettled([
+            window.SB.signOut(),
+            window.FirebaseAuth ? window.FirebaseAuth.logout(true) : Promise.resolve()
+          ]);
+          showNotice('Dual Logout atomik selesai. Seluruh sesi dibersihkan.');
+          log('Dual Logout atomik berhasil diselesaikan.', 'success');
+          await updateSessionDisplays();
+        } catch (e) {
+          log('Kesalahan saat dual logout: ' + e.message, 'error');
+        }
+      }
+    });
+  </script>
+</body>
+
+</html>

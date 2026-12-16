@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Admin — Sistem Presensi Digital MUPA</title>
+  <meta name="theme-color" content="#1E3A5F">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192x192.png">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/theme.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class', theme: { extend: { colors: {
+      navy: { 50:'#EAF1F7',100:'#D9E5F0',200:'#BFD3E4',300:'#94B3D0',400:'#5F89AF',500:'#416F94',600:'#315A7D',700:'#274B69',800:'#1E3A5F',900:'#172F4D',950:'#102438' }
+    } } } };
+  </script>
+</head>
+<body data-page="admin" data-guard="admin" data-title="Dashboard Admin" class="bg-slate-100">
+  <div id="toast-container" class="fixed top-4 right-4 z-[9999] space-y-2"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/js/config.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/supabase.js"></script>
+  <script src="/js/db.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/dashboard-admin.js"></script>
+  <script src="/js/pwa-register.js"></script>
+</body>
+</html>

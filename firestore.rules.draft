@@ -1,0 +1,244 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ============================================================
+    // HELPER FUNCTIONS — RBAC BERBASIS PROFIL FIRESTORE (SPARK PLAN)
+    // ============================================================
+
+    // Memeriksa apakah request berasal dari pengguna terautentikasi
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    // Memeriksa apakah user mengakses resource miliknya sendiri
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Mengambil dokumen profil pengguna aktif dari /profiles/{uid}
+    function getUserDoc() {
+      return get(/databases/$(database)/documents/profiles/$(request.auth.uid));
+    }
+
+    // Memeriksa apakah pengguna ada di koleksi profiles dan berstatus 'aktif'
+    function isUserActive() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/profiles/$(request.auth.uid)) &&
+        getUserDoc().data.status == 'aktif';
+    }
+
+    // Mengambil role dari profil pengguna aktif
+    function getUserRole() {
+      return getUserDoc().data.role;
+    }
+
+    // Validasi role spesifik
+    function isAdmin() {
+      return isUserActive() && getUserRole() == 'admin';
+    }
+
+    function isGuru() {
+      return isUserActive() && (getUserRole() == 'guru' || getUserRole() == 'admin');
+    }
+
+    function isSiswa() {
+      return isUserActive() && getUserRole() == 'siswa';
+    }
+
+    // Helper validasi status presensi legal
+    function isValidAttendanceStatus(st) {
+      return st in ['hadir', 'izin', 'sakit', 'alpa'];
+    }
+
+    // ============================================================
+    // 1. PROFILES (/profiles/{userId})
+    // ============================================================
+    match /profiles/{userId} {
+      // Baca: Pemilik akun, Guru, dan Admin boleh get data profil
+      allow get: if isUserActive() && (
+        isOwner(userId) ||
+        isGuru() ||
+        isAdmin()
+      );
+
+      // List: Hanya Guru dan Admin yang berhak memuat daftar profil
+      allow list: if isUserActive() && (isGuru() || isAdmin());
+
+      // Create & Delete: Dilarang di browser (hanya via backend administratif / Firebase Console)
+      allow create: if false;
+      allow delete: if isAdmin();
+
+      // Update: Admin boleh edit apa saja; Pemilik akun hanya boleh edit field non-sensitif miliknya
+      allow update: if isUserActive() && (
+        isAdmin() ||
+        (
+          isOwner(userId) &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'role', 'status', 'uid', 'id', 'created_at'
+          ])
+        )
+      );
+    }
+
+    // ============================================================
+    // 2. MASTER DATA: KELAS, JURUSAN, MAPEL
+    // ============================================================
+    match /kelas/{docId} {
+      allow read: if isUserActive();
+      allow write: if isAdmin();
+    }
+
+    match /jurusan/{docId} {
+      allow read: if isUserActive();
+      allow write: if isAdmin();
+    }
+
+    match /mapel/{docId} {
+      allow read: if isUserActive();
+      allow write: if isAdmin();
+    }
+
+    match /teacher_subjects/{docId} {
+      allow read: if isUserActive() && (isGuru() || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // ============================================================
+    // 3. SETTINGS (/settings/{docId})
+    // ============================================================
+    match /settings/{docId} {
+      allow read: if isUserActive();
+      allow write: if isAdmin();
+    }
+
+    // ============================================================
+    // 4. ATTENDANCE SESSIONS (/attendance_sessions/{sessionId})
+    // ============================================================
+    match /attendance_sessions/{sessionId} {
+      // Guru pemilik atau Admin boleh membaca sesi
+      // Catatan Keamanan: Jika Siswa diizinkan get, token QR sesi dapat dibaca langsung oleh browser siswa.
+      allow get: if isUserActive() && (
+        isAdmin() ||
+        (isGuru() && resource.data.guru_id == request.auth.uid) ||
+        (isSiswa() && resource.data.kelas_nama == getUserDoc().data.kelas && resource.data.status == 'aktif')
+      );
+
+      allow list: if isUserActive() && (
+        isAdmin() ||
+        isGuru() ||
+        (isSiswa() && resource.data.kelas_nama == getUserDoc().data.kelas && resource.data.status == 'aktif')
+      );
+
+      // Buat sesi: Guru (menggunakan UID miliknya) atau Admin
+      allow create: if isUserActive() && (
+        isAdmin() ||
+        (isGuru() && request.resource.data.guru_id == request.auth.uid)
+      );
+
+      // Update sesi:
+      // - Guru pemilik atau Admin boleh menutup sesi
+      // - Siswa HANYA boleh meng-update field 'jumlah_hadir' (increment +1) saat submit presensi
+      allow update: if isUserActive() && (
+        isAdmin() ||
+        (isGuru() && resource.data.guru_id == request.auth.uid) ||
+        (
+          isSiswa() &&
+          resource.data.status == 'aktif' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['jumlah_hadir']) &&
+          request.resource.data.jumlah_hadir == resource.data.jumlah_hadir + 1
+        )
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // ============================================================
+    // 5. ATTENDANCE RECORDS (/attendance_records/{recordId})
+    // ============================================================
+    match /attendance_records/{recordId} {
+      allow get: if isUserActive() && (
+        isAdmin() ||
+        isGuru() ||
+        (isSiswa() && resource.data.siswa_id == request.auth.uid)
+      );
+
+      allow list: if isUserActive() && (
+        isAdmin() ||
+        isGuru() ||
+        (isSiswa() && resource.data.siswa_id == request.auth.uid)
+      );
+
+      // Catat presensi:
+      // Siswa hanya boleh membuat dokumen presensi untuk dirinya sendiri dengan ID ATT_{sesi_id}_{uid}
+      allow create: if isUserActive() && (
+        isAdmin() ||
+        isGuru() ||
+        (
+          isSiswa() &&
+          request.resource.data.siswa_id == request.auth.uid &&
+          recordId == 'ATT_' + request.resource.data.sesi_id + '_' + request.auth.uid &&
+          isValidAttendanceStatus(request.resource.data.status) &&
+          request.resource.data.kelas_nama == getUserDoc().data.kelas
+        )
+      );
+
+      allow update: if isUserActive() && (isAdmin() || isGuru());
+      allow delete: if isUserActive() && isAdmin();
+    }
+
+    // ============================================================
+    // 6. PARKING TICKETS (/parking_tickets/{ticketId})
+    // ============================================================
+    match /parking_tickets/{ticketId} {
+      allow get: if isUserActive() && (
+        isAdmin() ||
+        (isSiswa() && resource.data.siswa_id == request.auth.uid)
+      );
+
+      allow list: if isUserActive() && (
+        isAdmin() ||
+        (isSiswa() && resource.data.siswa_id == request.auth.uid)
+      );
+
+      allow create: if isUserActive() && (
+        isAdmin() ||
+        (
+          isSiswa() &&
+          request.resource.data.siswa_id == request.auth.uid &&
+          request.resource.data.status == 'PARKIR'
+        )
+      );
+
+      allow update: if isUserActive() && (
+        isAdmin() ||
+        (
+          isSiswa() &&
+          resource.data.siswa_id == request.auth.uid &&
+          resource.data.status == 'PARKIR' &&
+          request.resource.data.status == 'SUDAH KELUAR' &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'waktu_keluar'])
+        )
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // ============================================================
+    // 7. ACTIVITY LOGS (/activity_logs/{logId})
+    // ============================================================
+    match /activity_logs/{logId} {
+      allow create: if isSignedIn() && request.resource.data.actor_uid == request.auth.uid;
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // ============================================================
+    // 8. DEFAULT DENY
+    // ============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+

@@ -1,0 +1,63 @@
+/* ============================================================
+ * theme.css — Identitas visual Sistem Presensi Digital MUPA
+ * Warna utama: navy (biru tua). Dipakai semua halaman.
+ * Tailwind dimuat via CDN; file ini untuk token & komponen kustom.
+ * ============================================================ */
+:root {
+  --mupa-navy-50: #EAF1F7;
+  --mupa-navy-100: #D9E5F0;
+  --mupa-navy-500: #416F94;
+  --mupa-navy-600: #315A7D;
+  --mupa-navy-700: #274B69;
+  --mupa-navy-800: #1E3A5F;
+  --mupa-navy-900: #172F4D;
+}
+
+html { scroll-behavior: smooth; }
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+/* Fokus input konsisten */
+.mupa-input:focus {
+  outline: none;
+  border-color: var(--mupa-navy-600);
+  box-shadow: 0 0 0 3px rgba(49, 90, 125, 0.15);
+}
+
+/* Kartu statistik */
+.mupa-card {
+  background: #fff;
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px rgba(16, 36, 56, 0.06), 0 8px 24px rgba(16, 36, 56, 0.06);
+  border: 1px solid #eef2f7;
+}
+.dark .mupa-card { background: #1e293b; border-color: #334155; }
+
+/* Tabel rapi & bisa di-scroll horizontal di mobile */
+.mupa-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.mupa-table { width: 100%; border-collapse: collapse; min-width: 640px; }
+.mupa-table th, .mupa-table td { padding: 0.65rem 0.85rem; text-align: left; border-bottom: 1px solid #eef2f7; white-space: nowrap; }
+.mupa-table thead th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; color: #64748b; background: #f8fafc; position: sticky; top: 0; }
+.dark .mupa-table th, .dark .mupa-table td { border-color: #334155; }
+.dark .mupa-table thead th { background: #0f172a; color: #94a3b8; }
+
+/* Sidebar transisi */
+.mupa-sidebar { transition: transform 0.25s ease; }
+
+/* Animasi masuk */
+@keyframes mupaFadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+.mupa-fade-in { animation: mupaFadeIn 0.4s ease both; }
+
+/* Spinner kecil untuk tombol */
+.mupa-spinner { width: 1rem; height: 1rem; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 9999px; animation: mupaSpin 0.7s linear infinite; }
+@keyframes mupaSpin { to { transform: rotate(360deg); } }
+
+/* Sembunyikan scrollbar tipis untuk area scroll */
+.mupa-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+.mupa-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+
+/* Print: sembunyikan navigasi saat cetak rekap */
+@media print {
+  .mupa-no-print { display: none !important; }
+  .mupa-print-full { box-shadow: none !important; border: none !important; }
+  body { background: #fff !important; }
+}

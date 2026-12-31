@@ -20,6 +20,13 @@
       navy: { 50:'#EAF1F7',100:'#D9E5F0',200:'#BFD3E4',300:'#94B3D0',400:'#5F89AF',500:'#416F94',600:'#315A7D',700:'#274B69',800:'#1E3A5F',900:'#172F4D',950:'#102438' }
     } } } };
   </script>
+  <script>
+    try {
+      var __t = localStorage.getItem('mupa_theme') === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', __t);
+      if (__t === 'dark') document.documentElement.classList.add('dark');
+    } catch (e) {}
+  </script>
 </head>
 <body data-page="admin" data-guard="admin" data-title="Dashboard Admin" class="bg-slate-100">
   <div id="toast-container" class="fixed top-4 right-4 z-[9999] space-y-2"></div>

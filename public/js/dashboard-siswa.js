@@ -5,246 +5,246 @@ var siswaUser = null;
 let lastScanTime = 0;
 
 function normalizeUserRole(role) {
-  if (typeof window !== 'undefined' && window.Auth && typeof window.Auth.normalizeRole === 'function') {
-    return window.Auth.normalizeRole(role);
-  }
-  return String(role == null ? '' : role).trim().toLowerCase();
+    if (typeof window !== 'undefined' && window.Auth && typeof window.Auth.normalizeRole === 'function') {
+        return window.Auth.normalizeRole(role);
+    }
+    return String(role == null ? '' : role).trim().toLowerCase();
 }
 
 function isAuthorizedSiswaProfile(user) {
-  if (!user) return false;
-  var role = normalizeUserRole(user.role);
-  var status = String(user.status == null ? '' : user.status).trim().toLowerCase();
-  return role === 'siswa' && status === 'aktif';
+    if (!user) return false;
+    var role = normalizeUserRole(user.role);
+    var status = String(user.status == null ? '' : user.status).trim().toLowerCase();
+    return role === 'siswa' && status === 'aktif';
 }
 
 function normKelasNamaSiswa(value) {
-  if (typeof window !== 'undefined' && window.Auth && typeof window.Auth.normalizeClassName === 'function') {
-    return window.Auth.normalizeClassName(value);
-  }
-  return String(value == null ? '' : value).trim().replace(/\s+/g, ' ').toUpperCase();
+    if (typeof window !== 'undefined' && window.Auth && typeof window.Auth.normalizeClassName === 'function') {
+        return window.Auth.normalizeClassName(value);
+    }
+    return String(value == null ? '' : value).trim().replace(/\s+/g, ' ').toUpperCase();
 }
 
 function isKelasIdFormatSiswa(value) {
-  if (typeof window !== 'undefined' && window.Auth && typeof window.Auth.isLikelyKelasId === 'function') {
-    return window.Auth.isLikelyKelasId(value);
-  }
-  return /^KLS[-_]/i.test(String(value == null ? '' : value).trim());
+    if (typeof window !== 'undefined' && window.Auth && typeof window.Auth.isLikelyKelasId === 'function') {
+        return window.Auth.isLikelyKelasId(value);
+    }
+    return /^KLS[-_]/i.test(String(value == null ? '' : value).trim());
 }
 
 function resolveKelasSiswa(rawKelas, rawJurusan, kelasList) {
-  if (typeof window !== 'undefined' && window.Auth && typeof window.Auth.resolveKelasInfo === 'function') {
-    return window.Auth.resolveKelasInfo(rawKelas, rawJurusan, kelasList);
-  }
-  var raw = String(rawKelas == null ? '' : rawKelas).trim();
-  var jur = String(rawJurusan == null ? '' : rawJurusan).trim();
-  var list = Array.isArray(kelasList) ? kelasList : [];
-  if (!raw && !jur) return { kelas_id: null, kelas_nama: null };
-  for (var i = 0; i < list.length; i++) {
-    if (list[i] && list[i].id != null && String(list[i].id).trim() === raw) {
-      return { kelas_id: String(list[i].id).trim(), kelas_nama: String(list[i].nama || raw).trim() };
+    if (typeof window !== 'undefined' && window.Auth && typeof window.Auth.resolveKelasInfo === 'function') {
+        return window.Auth.resolveKelasInfo(rawKelas, rawJurusan, kelasList);
     }
-  }
-  var normRaw = raw && !isKelasIdFormatSiswa(raw) ? normKelasNamaSiswa(raw) : '';
-  var normComb = raw && jur && /^(X|XI|XII)$/i.test(raw) ? normKelasNamaSiswa(raw + ' ' + jur) : '';
-  var cands = normComb && normRaw ? [normRaw, normComb] : [normRaw || normComb];
-  for (var c = 0; c < cands.length; c++) {
-    if (!cands[c]) continue;
-    var matches = list.filter(function (r) { return r && r.nama && normKelasNamaSiswa(r.nama) === cands[c]; });
-    if (matches.length === 1) {
-      return { kelas_id: matches[0].id != null ? String(matches[0].id).trim() : null, kelas_nama: String(matches[0].nama).trim() };
+    var raw = String(rawKelas == null ? '' : rawKelas).trim();
+    var jur = String(rawJurusan == null ? '' : rawJurusan).trim();
+    var list = Array.isArray(kelasList) ? kelasList : [];
+    if (!raw && !jur) return { kelas_id: null, kelas_nama: null };
+    for (var i = 0; i < list.length; i++) {
+        if (list[i] && list[i].id != null && String(list[i].id).trim() === raw) {
+            return { kelas_id: String(list[i].id).trim(), kelas_nama: String(list[i].nama || raw).trim() };
+        }
     }
-  }
-  if (isKelasIdFormatSiswa(raw)) return { kelas_id: raw, kelas_nama: null };
-  return { kelas_id: null, kelas_nama: (raw && jur && /^(X|XI|XII)$/i.test(raw) ? (raw + ' ' + jur).replace(/\s+/g, ' ').trim() : raw) || null };
+    var normRaw = raw && !isKelasIdFormatSiswa(raw) ? normKelasNamaSiswa(raw) : '';
+    var normComb = raw && jur && /^(X|XI|XII)$/i.test(raw) ? normKelasNamaSiswa(raw + ' ' + jur) : '';
+    var cands = normComb && normRaw ? [normRaw, normComb] : [normRaw || normComb];
+    for (var c = 0; c < cands.length; c++) {
+        if (!cands[c]) continue;
+        var matches = list.filter(function (r) { return r && r.nama && normKelasNamaSiswa(r.nama) === cands[c]; });
+        if (matches.length === 1) {
+            return { kelas_id: matches[0].id != null ? String(matches[0].id).trim() : null, kelas_nama: String(matches[0].nama).trim() };
+        }
+    }
+    if (isKelasIdFormatSiswa(raw)) return { kelas_id: raw, kelas_nama: null };
+    return { kelas_id: null, kelas_nama: (raw && jur && /^(X|XI|XII)$/i.test(raw) ? (raw + ' ' + jur).replace(/\s+/g, ' ').trim() : raw) || null };
 }
 
 function formatSiswaKelasLabel(user) {
-  if (!user) return '';
-  var kls = String(user.kelas_nama || user.kelas || '').trim();
-  var jur = String(user.jurusan || '').trim();
-  if (!kls) return jur;
-  if (!jur) return kls;
-  var normK = normKelasNamaSiswa(kls);
-  var normJ = normKelasNamaSiswa(jur);
-  if (normK === normJ || normK.indexOf(' ' + normJ) !== -1) return kls;
-  return kls + ' ' + jur;
+    if (!user) return '';
+    var kls = String(user.kelas_nama || user.kelas || '').trim();
+    var jur = String(user.jurusan || '').trim();
+    if (!kls) return jur;
+    if (!jur) return kls;
+    var normK = normKelasNamaSiswa(kls);
+    var normJ = normKelasNamaSiswa(jur);
+    if (normK === normJ || normK.indexOf(' ' + normJ) !== -1) return kls;
+    return kls + ' ' + jur;
 }
 
 // ===== AttendanceStore (kompatibilitas dengan window.DB) ====
 const AttendanceStore = {
-  parseQRPayload(token) {
-    try {
-      const data = typeof token === 'string' ? JSON.parse(token) : token;
-      if (!data || !data.type || data.type !== 'MUPA_ATTENDANCE') {
-        return { success: false, message: 'QR Presensi tidak valid.' };
-      }
-      return { success: true, data: data };
-    } catch (e) {
-      return { success: false, message: 'QR Presensi tidak valid.' };
-    }
-  },
-  validateQR(data) {
-    if (!data || !data.sessionId) {
-      return { valid: false, message: 'QR Presensi tidak valid.' };
-    }
-    return { valid: true, session: data };
-  },
-  validateStudentMatch(session, activeUser, kelasList) {
-    if (!isAuthorizedSiswaProfile(activeUser)) {
-      return {
-        valid: false,
-        kode: 'FORBIDDEN_ROLE',
-        message: 'Hanya siswa dengan akun aktif yang dapat melakukan presensi.'
-      };
-    }
-
-    var rawStudentKelas = activeUser.raw_kelas != null ? activeUser.raw_kelas : activeUser.kelas;
-    var studentResolved = resolveKelasSiswa(rawStudentKelas, activeUser.jurusan, kelasList);
-    var studentKelasId = (activeUser.kelas_id ? String(activeUser.kelas_id).trim() : null) || studentResolved.kelas_id || null;
-    var studentKelasNama = studentResolved.kelas_nama ||
-      (activeUser.kelas_nama && !isKelasIdFormatSiswa(activeUser.kelas_nama) ? String(activeUser.kelas_nama).trim() : null);
-    var studentInfo = { kelas_id: studentKelasId, kelas_nama: studentKelasNama };
-
-    if (!studentInfo.kelas_id && !studentInfo.kelas_nama) {
-      return {
-        valid: false,
-        kode: 'WRONG_CLASS',
-        message: 'Kelas siswa belum diatur. Hubungi Admin/Kesiswaan.',
-        studentClass: studentInfo,
-        sessionClass: { kelas_id: null, kelas_nama: null }
-      };
-    }
-
-    var rawSessionId = session && (session.kelas_id || session.kelasId)
-      ? String(session.kelas_id || session.kelasId).trim()
-      : null;
-    var rawSessionNama = session && (session.kelas_nama || session.kelasNama || session.kelas)
-      ? String(session.kelas_nama || session.kelasNama || session.kelas).trim()
-      : null;
-
-    if (!rawSessionId && !rawSessionNama) {
-      return {
-        valid: true,
-        studentClass: studentInfo,
-        sessionClass: { kelas_id: null, kelas_nama: null }
-      };
-    }
-
-    var sessionResolvedById = rawSessionId ? resolveKelasSiswa(rawSessionId, null, kelasList) : { kelas_id: null, kelas_nama: null };
-    var sessionResolvedByName = rawSessionNama ? resolveKelasSiswa(rawSessionNama, session && session.jurusan, kelasList) : { kelas_id: null, kelas_nama: null };
-    var sessionKelasId = rawSessionId || sessionResolvedByName.kelas_id || null;
-    var sessionKelasNama = (rawSessionNama && !isKelasIdFormatSiswa(rawSessionNama) ? rawSessionNama : null) ||
-      sessionResolvedById.kelas_nama ||
-      sessionResolvedByName.kelas_nama ||
-      null;
-    var sessionInfo = { kelas_id: sessionKelasId, kelas_nama: sessionKelasNama };
-    var sessionDisplay = sessionInfo.kelas_nama || 'sesi ini';
-
-    // Prioritas utama: bandingkan kelas_id vs kelas_id (jangan pernah membandingkan ID dengan nama kelas).
-    if (studentInfo.kelas_id && sessionInfo.kelas_id) {
-      if (studentInfo.kelas_id === sessionInfo.kelas_id) {
-        return { valid: true, studentClass: studentInfo, sessionClass: sessionInfo };
-      }
-      return {
-        valid: false,
-        kode: 'WRONG_CLASS',
-        message: 'Anda bukan siswa kelas ' + sessionDisplay + '.',
-        studentClass: studentInfo,
-        sessionClass: sessionInfo
-      };
-    }
-
-    // Fallback aman: bandingkan nama kelas ternormalisasi hanya jika keduanya berupa nama kelas non-ID.
-    var normStudentNama = studentInfo.kelas_nama && !isKelasIdFormatSiswa(studentInfo.kelas_nama)
-      ? normKelasNamaSiswa(studentInfo.kelas_nama)
-      : '';
-    var normSessionNama = sessionInfo.kelas_nama && !isKelasIdFormatSiswa(sessionInfo.kelas_nama)
-      ? normKelasNamaSiswa(sessionInfo.kelas_nama)
-      : '';
-
-    if (normStudentNama && normSessionNama && normStudentNama === normSessionNama) {
-      return { valid: true, studentClass: studentInfo, sessionClass: sessionInfo };
-    }
-
-    return {
-      valid: false,
-      kode: 'WRONG_CLASS',
-      message: 'Anda bukan siswa kelas ' + sessionDisplay + '.',
-      studentClass: studentInfo,
-      sessionClass: sessionInfo
-    };
-  },
-  async isDuplicate(sesiId, siswaId) {
-    try {
-      if (!window.DB || typeof window.DB.listRecordsBySiswa !== 'function') return false;
-      const records = await window.DB.listRecordsBySiswa(siswaId);
-      const list = Array.isArray(records) ? records : (records && Array.isArray(records.data) ? records.data : []);
-      return list.some(r => r.sesi_id === sesiId);
-    } catch (e) {
-      return false;
-    }
-  },
-  async addRecord(session, siswaUser, rawToken) {
-    try {
-      const token = (session && session.token) || rawToken;
-      if (window.DB && typeof window.DB.submitPresensi === 'function') {
-        const res = await window.DB.submitPresensi(token);
-        if (res && res.ok === false) {
-          return { success: false, error: res.message || 'Presensi gagal' };
+    parseQRPayload(token) {
+        try {
+            const data = typeof token === 'string' ? JSON.parse(token) : token;
+            if (!data || !data.type || data.type !== 'MUPA_ATTENDANCE') {
+                return { success: false, message: 'QR Presensi tidak valid.' };
+            }
+            return { success: true, data: data };
+        } catch (e) {
+            return { success: false, message: 'QR Presensi tidak valid.' };
         }
-        return { success: true, data: res };
-      }
-      return { success: false, error: 'Layanan database presensi tidak tersedia' };
-    } catch (e) {
-      return { success: false, error: e.message || 'Presensi gagal' };
+    },
+    validateQR(data) {
+        if (!data || !data.sessionId) {
+            return { valid: false, message: 'QR Presensi tidak valid.' };
+        }
+        return { valid: true, session: data };
+    },
+    validateStudentMatch(session, activeUser, kelasList) {
+        if (!isAuthorizedSiswaProfile(activeUser)) {
+            return {
+                valid: false,
+                kode: 'FORBIDDEN_ROLE',
+                message: 'Hanya siswa dengan akun aktif yang dapat melakukan presensi.'
+            };
+        }
+
+        var rawStudentKelas = activeUser.raw_kelas != null ? activeUser.raw_kelas : activeUser.kelas;
+        var studentResolved = resolveKelasSiswa(rawStudentKelas, activeUser.jurusan, kelasList);
+        var studentKelasId = (activeUser.kelas_id ? String(activeUser.kelas_id).trim() : null) || studentResolved.kelas_id || null;
+        var studentKelasNama = studentResolved.kelas_nama ||
+            (activeUser.kelas_nama && !isKelasIdFormatSiswa(activeUser.kelas_nama) ? String(activeUser.kelas_nama).trim() : null);
+        var studentInfo = { kelas_id: studentKelasId, kelas_nama: studentKelasNama };
+
+        if (!studentInfo.kelas_id && !studentInfo.kelas_nama) {
+            return {
+                valid: false,
+                kode: 'WRONG_CLASS',
+                message: 'Kelas siswa belum diatur. Hubungi Admin/Kesiswaan.',
+                studentClass: studentInfo,
+                sessionClass: { kelas_id: null, kelas_nama: null }
+            };
+        }
+
+        var rawSessionId = session && (session.kelas_id || session.kelasId)
+            ? String(session.kelas_id || session.kelasId).trim()
+            : null;
+        var rawSessionNama = session && (session.kelas_nama || session.kelasNama || session.kelas)
+            ? String(session.kelas_nama || session.kelasNama || session.kelas).trim()
+            : null;
+
+        if (!rawSessionId && !rawSessionNama) {
+            return {
+                valid: true,
+                studentClass: studentInfo,
+                sessionClass: { kelas_id: null, kelas_nama: null }
+            };
+        }
+
+        var sessionResolvedById = rawSessionId ? resolveKelasSiswa(rawSessionId, null, kelasList) : { kelas_id: null, kelas_nama: null };
+        var sessionResolvedByName = rawSessionNama ? resolveKelasSiswa(rawSessionNama, session && session.jurusan, kelasList) : { kelas_id: null, kelas_nama: null };
+        var sessionKelasId = rawSessionId || sessionResolvedByName.kelas_id || null;
+        var sessionKelasNama = (rawSessionNama && !isKelasIdFormatSiswa(rawSessionNama) ? rawSessionNama : null) ||
+            sessionResolvedById.kelas_nama ||
+            sessionResolvedByName.kelas_nama ||
+            null;
+        var sessionInfo = { kelas_id: sessionKelasId, kelas_nama: sessionKelasNama };
+        var sessionDisplay = sessionInfo.kelas_nama || 'sesi ini';
+
+        // Prioritas utama: bandingkan kelas_id vs kelas_id (jangan pernah membandingkan ID dengan nama kelas).
+        if (studentInfo.kelas_id && sessionInfo.kelas_id) {
+            if (studentInfo.kelas_id === sessionInfo.kelas_id) {
+                return { valid: true, studentClass: studentInfo, sessionClass: sessionInfo };
+            }
+            return {
+                valid: false,
+                kode: 'WRONG_CLASS',
+                message: 'Anda bukan siswa kelas ' + sessionDisplay + '.',
+                studentClass: studentInfo,
+                sessionClass: sessionInfo
+            };
+        }
+
+        // Fallback aman: bandingkan nama kelas ternormalisasi hanya jika keduanya berupa nama kelas non-ID.
+        var normStudentNama = studentInfo.kelas_nama && !isKelasIdFormatSiswa(studentInfo.kelas_nama)
+            ? normKelasNamaSiswa(studentInfo.kelas_nama)
+            : '';
+        var normSessionNama = sessionInfo.kelas_nama && !isKelasIdFormatSiswa(sessionInfo.kelas_nama)
+            ? normKelasNamaSiswa(sessionInfo.kelas_nama)
+            : '';
+
+        if (normStudentNama && normSessionNama && normStudentNama === normSessionNama) {
+            return { valid: true, studentClass: studentInfo, sessionClass: sessionInfo };
+        }
+
+        return {
+            valid: false,
+            kode: 'WRONG_CLASS',
+            message: 'Anda bukan siswa kelas ' + sessionDisplay + '.',
+            studentClass: studentInfo,
+            sessionClass: sessionInfo
+        };
+    },
+    async isDuplicate(sesiId, siswaId) {
+        try {
+            if (!window.DB || typeof window.DB.listRecordsBySiswa !== 'function') return false;
+            const records = await window.DB.listRecordsBySiswa(siswaId);
+            const list = Array.isArray(records) ? records : (records && Array.isArray(records.data) ? records.data : []);
+            return list.some(r => r.sesi_id === sesiId);
+        } catch (e) {
+            return false;
+        }
+    },
+    async addRecord(session, siswaUser, rawToken) {
+        try {
+            const token = (session && session.token) || rawToken;
+            if (window.DB && typeof window.DB.submitPresensi === 'function') {
+                const res = await window.DB.submitPresensi(token);
+                if (res && res.ok === false) {
+                    return { success: false, error: res.message || 'Presensi gagal' };
+                }
+                return { success: true, data: res };
+            }
+            return { success: false, error: 'Layanan database presensi tidak tersedia' };
+        } catch (e) {
+            return { success: false, error: e.message || 'Presensi gagal' };
+        }
+    },
+    async getRecords(optionalSiswaId) {
+        try {
+            const targetId = optionalSiswaId || (typeof siswaUser !== 'undefined' && siswaUser && (siswaUser.id || siswaUser.siswa_id));
+            if (!targetId) return [];
+            if (!window.DB || typeof window.DB.listRecordsBySiswa !== 'function') return [];
+            const records = await window.DB.listRecordsBySiswa(targetId);
+            return Array.isArray(records) ? records : (records && Array.isArray(records.data) ? records.data : []);
+        } catch (e) {
+            console.error('Gagal memuat riwayat presensi:', e);
+            return [];
+        }
     }
-  },
-  async getRecords(optionalSiswaId) {
-    try {
-      const targetId = optionalSiswaId || (typeof siswaUser !== 'undefined' && siswaUser && (siswaUser.id || siswaUser.siswa_id));
-      if (!targetId) return [];
-      if (!window.DB || typeof window.DB.listRecordsBySiswa !== 'function') return [];
-      const records = await window.DB.listRecordsBySiswa(targetId);
-      return Array.isArray(records) ? records : (records && Array.isArray(records.data) ? records.data : []);
-    } catch (e) {
-      console.error('Gagal memuat riwayat presensi:', e);
-      return [];
-    }
-  }
 };
 
 // ===== ParkingTicketStore (kompatibilitas dengan window.DB) ====
 const ParkingTicketStore = {
-  async getActiveTicketByStudent(siswaId) {
-    try {
-      const tickets = await window.DB.listParkingTickets({ status: 'PARKIR' });
-      return tickets.find(t => t.siswa_id === siswaId) || null;
-    } catch (e) {
-      console.error('Gagal memuat tiket parkir:', e);
-      return null;
-    }
-  },
-  async getTicketsByStudent(siswaId) {
-    try {
-      const tickets = await window.DB.listParkingTickets({ status: 'PARKIR' });
-      return tickets.filter(t => t.siswa_id === siswaId);
-    } catch (e) {
-      console.error('Gagal memuat tiket parkir:', e);
-      return [];
-    }
-  },
+    async getActiveTicketByStudent(siswaId) {
+        try {
+            const tickets = await window.DB.listParkingTickets({ status: 'PARKIR' });
+            return tickets.find(t => t.siswa_id === siswaId) || null;
+        } catch (e) {
+            console.error('Gagal memuat tiket parkir:', e);
+            return null;
+        }
+    },
+    async getTicketsByStudent(siswaId) {
+        try {
+            const tickets = await window.DB.listParkingTickets({ status: 'PARKIR' });
+            return tickets.filter(t => t.siswa_id === siswaId);
+        } catch (e) {
+            console.error('Gagal memuat tiket parkir:', e);
+            return [];
+        }
+    },
 };
 
 // ===== ActivityLog (kompatibilitas dengan window.DB) ====
 const ActivityLog = {
-  async log(aksi, detail, nama) {
-    try {
-      await window.DB.logActivity(aksi, detail);
-    } catch (e) {
-      console.error('Gagal mencatat log aktivitas:', e);
-    }
-  },
+    async log(aksi, detail, nama) {
+        try {
+            await window.DB.logActivity(aksi, detail);
+        } catch (e) {
+            console.error('Gagal mencatat log aktivitas:', e);
+        }
+    },
 };
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -286,6 +286,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Load data
     loadTahunOptions();
+    await initIzinSiswa();
     await loadRiwayat();
     await updateSiswaStats();
     await initInformasiSiswa();
@@ -295,6 +296,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const filterTahun = document.getElementById('filter-tahun');
     if (filterBulan) filterBulan.addEventListener('change', loadRiwayat);
     if (filterTahun) filterTahun.addEventListener('change', loadRiwayat);
+
+    // Muat pengaturan sekolah (nama, logo, lokasi & radius) sebelum inisialisasi peta/GPS
+    await initSiswaSchoolSettings();
 
     // Presensi parkir: GPS nyata + geofencing (tanpa lokasi dummy)
     initParkingGps();
@@ -318,9 +322,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         console.warn('Gagal memulihkan status karcis:', e);
     }
 });
-
-// ===== LIGHT MODE (dashboard siswa selalu terang - dark mode dinonaktifkan) =====
-document.documentElement.classList.remove('dark');
 
 // ===== IDENTITAS SISWA =====
 // Tampilkan identitas siswa di header dan sidebar
@@ -399,8 +400,11 @@ function setupSocket() {
 // ===== QR SCANNER (di-trigger oleh tombol, bukan otomatis) =====
 // Scanner hanya aktif setelah siswa menekan "Scan QR untuk Absen".
 let isScannerActive = false;
+let isStartingScanner = false;
 let scannerStartPromise = null; // guard: stop() harus menunggu start() selesai (hindari exception transisi html5-qrcode)
+let scannerStopPromise = null;  // guard: start() harus menunggu stop/clear selesai agar tidak bentrok
 let isProcessingScan = false;
+let scannerResizeBound = false;
 
 function setupScannerUI() {
     const startBtn = document.getElementById('start-scan-btn');
@@ -411,6 +415,58 @@ function setupScannerUI() {
     if (closeMain) closeMain.addEventListener('click', closeScanner);
     const btnLagi = document.getElementById('btn-scan-lagi');
     if (btnLagi) btnLagi.addEventListener('click', openScanner);
+    if (!scannerResizeBound) {
+        scannerResizeBound = true;
+        window.addEventListener('resize', function () {
+            if (isScannerActive) syncScannerLayout();
+        });
+    }
+}
+
+function syncScannerLayout() {
+    const qrEl = document.getElementById('qr-reader');
+    if (!qrEl) return;
+    const vid = qrEl.querySelector('video');
+    if (!vid) {
+        qrEl.style.maxWidth = '';
+        return;
+    }
+    if (!vid.dataset.mupaLayoutBound) {
+        vid.dataset.mupaLayoutBound = '1';
+        vid.addEventListener('loadedmetadata', syncScannerLayout);
+        vid.addEventListener('resize', syncScannerLayout);
+    }
+    // Pertahankan rasio alami video dan cegah tinggi video portrait melampaui modal
+    vid.style.width = '100%';
+    vid.style.height = 'auto';
+    vid.style.display = 'block';
+    const vw = vid.videoWidth || 0;
+    const vh = vid.videoHeight || 0;
+    if (vw > 0 && vh > 0) {
+        const maxPreviewH = Math.max(260, Math.floor((window.innerHeight || 720) * 0.56));
+        const frameEl = document.getElementById('qr-reader-frame');
+        const availW = (frameEl && frameEl.clientWidth) ? frameEl.clientWidth : qrEl.clientWidth;
+        if (availW > 0) {
+            const naturalRenderedH = availW * (vh / vw);
+            if (naturalRenderedH > maxPreviewH) {
+                const fittedW = Math.max(220, Math.floor(maxPreviewH * (vw / vh)));
+                qrEl.style.maxWidth = fittedW + 'px';
+            } else {
+                qrEl.style.maxWidth = '';
+            }
+        }
+    }
+}
+
+function resetScannerLayout() {
+    const qrEl = document.getElementById('qr-reader');
+    if (qrEl) {
+        qrEl.style.maxWidth = '';
+    }
+    const frameEl = document.getElementById('qr-reader-frame');
+    if (frameEl) {
+        frameEl.classList.remove('is-scanning');
+    }
 }
 
 function openScanner() {
@@ -422,7 +478,7 @@ function openScanner() {
         }
         return;
     }
-    if (isScannerActive) return;
+    if (isScannerActive || isStartingScanner) return;
     isProcessingScan = false;
     const modal = document.getElementById('scanner-modal');
     if (!modal) return;
@@ -430,15 +486,22 @@ function openScanner() {
     if (scanResultCard) scanResultCard.classList.add('hidden');
     const btnLagi = document.getElementById('btn-scan-lagi');
     if (btnLagi) btnLagi.classList.add('hidden');
+    resetScannerLayout();
     modal.classList.remove('hidden');
     modal.classList.add('flex');
     document.body.style.overflow = 'hidden';
     setScannerStatus('OPENING', 'Menyiapkan kamera...');
-    startScanner();
+    // Tunggu 1 frame render agar lebar #qr-reader terukur akurat sebelum html5-qrcode.start()
+    if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(function () { startScanner(); });
+    } else {
+        startScanner();
+    }
 }
 
 function closeScanner() {
     isScannerActive = false;
+    isStartingScanner = false;
     isProcessingScan = false;
     stopScannerInternal();
     hideScannerModal();
@@ -450,59 +513,104 @@ function hideScannerModal() {
     document.body.style.overflow = '';
 }
 
+function computeResponsiveQrBox(viewfinderWidth, viewfinderHeight) {
+    const minEdge = Math.min(viewfinderWidth || 0, viewfinderHeight || 0);
+    if (minEdge <= 0) return { width: 220, height: 220 };
+    let size = Math.round(minEdge * 0.78);
+    size = Math.max(150, Math.min(280, size));
+    if (size > minEdge - 16) {
+        size = Math.max(110, Math.floor(minEdge - 16));
+    }
+    return { width: size, height: size };
+}
+
 function startScanner() {
     if (typeof Html5Qrcode === 'undefined') {
         setScannerStatus('ERROR', 'Library QR Scanner gagal dimuat.');
         return;
     }
-    if (isScannerActive) return;
+    if (isScannerActive || isStartingScanner) return;
     const isSecure = location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname);
     if (!isSecure) { setScannerStatus('ERROR', 'Kamera membutuhkan HTTPS atau localhost.'); return; }
-    isScannerActive = true;
+
+    isStartingScanner = true;
     setScannerStatus('OPENING', 'Menyiapkan kamera...');
-    if (!html5QrCode) { html5QrCode = new Html5Qrcode("qr-reader"); }
-    scannerStartPromise = html5QrCode.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 250, height: 250 } },
-        (decodedText) => {
-            const now = Date.now();
-            if (!scanning || isProcessingScan || now - lastScanTime < 3000) return;
-            lastScanTime = now;
-            handleQRDecoded(decodedText);
-        },
-        () => { /* abaikan error frame */ }
-    ).then(() => {
-        scanning = true;
-        setScannerStatus('SCANNING', 'Kamera aktif. Arahkan ke QR Code guru.');
-    }).catch(err => {
-        console.error('Gagal memulai scanner:', err);
-        isScannerActive = false;
-        setScannerStatus('ERROR', 'Camera tidak dapat digunakan. Izinkan akses kamera pada browser untuk melakukan scan QR.');
+
+    const pendingStop = scannerStopPromise || Promise.resolve();
+    scannerStartPromise = pendingStop.then(function () {
+        const modal = document.getElementById('scanner-modal');
+        if (!modal || modal.classList.contains('hidden')) {
+            isStartingScanner = false;
+            return;
+        }
+        resetScannerLayout();
+        if (!html5QrCode) { html5QrCode = new Html5Qrcode("qr-reader"); }
+        isScannerActive = true;
+        return html5QrCode.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: computeResponsiveQrBox },
+            (decodedText) => {
+                const now = Date.now();
+                if (!scanning || isProcessingScan || now - lastScanTime < 3000) return;
+                lastScanTime = now;
+                handleQRDecoded(decodedText);
+            },
+            () => { /* abaikan error frame */ }
+        ).then(() => {
+            isStartingScanner = false;
+            if (!isScannerActive) return;
+            scanning = true;
+            const frameEl = document.getElementById('qr-reader-frame');
+            if (frameEl) frameEl.classList.add('is-scanning');
+            const vid = document.querySelector('#qr-reader video');
+            if (vid && !vid.dataset.mupaLayoutBound) {
+                vid.dataset.mupaLayoutBound = '1';
+                vid.addEventListener('loadedmetadata', syncScannerLayout);
+                vid.addEventListener('resize', syncScannerLayout);
+            }
+            syncScannerLayout();
+            setScannerStatus('SCANNING', 'Kamera aktif. Arahkan ke QR Code guru.');
+        }).catch(err => {
+            console.error('Gagal memulai scanner:', err);
+            isStartingScanner = false;
+            isScannerActive = false;
+            resetScannerLayout();
+            setScannerStatus('ERROR', 'Camera tidak dapat digunakan. Izinkan akses kamera pada browser untuk melakukan scan QR.');
+        });
     });
 }
 
 function stopScannerInternal() {
     scanning = false;
+    isStartingScanner = false;
     if (html5QrCode) {
+        const instance = html5QrCode;
         const doStop = function () {
+            const finishClear = function () {
+                try { if (typeof instance.clear === 'function') instance.clear(); } catch (e) { /* abaikan */ }
+                resetScannerLayout();
+            };
             try {
-                if (typeof html5QrCode.stop === 'function') {
-                    html5QrCode.stop().then(function () {
-                        try { if (typeof html5QrCode.clear === 'function') html5QrCode.clear(); } catch (e) { /* abaikan */ }
-                    }).catch(function () {
-                        try { if (typeof html5QrCode.clear === 'function') html5QrCode.clear(); } catch (e) { /* abaikan */ }
-                    });
-                } else if (typeof html5QrCode.clear === 'function') {
-                    html5QrCode.clear();
+                if (typeof instance.stop === 'function') {
+                    return instance.stop().then(finishClear, finishClear);
                 }
-            } catch (e) { /* abaikan */ }
+                finishClear();
+            } catch (e) {
+                resetScannerLayout();
+            }
+            return Promise.resolve();
         };
-        if (scannerStartPromise && typeof scannerStartPromise.then === 'function') {
-            scannerStartPromise.then(doStop, doStop);
-        } else {
-            doStop();
-        }
+        const waitStart = (scannerStartPromise && typeof scannerStartPromise.then === 'function')
+            ? scannerStartPromise.then(doStop, doStop)
+            : doStop();
+        const stopChain = Promise.resolve(waitStart).finally(function () {
+            if (scannerStopPromise === stopChain) scannerStopPromise = null;
+        });
+        scannerStopPromise = stopChain;
+        return stopChain;
     }
+    resetScannerLayout();
+    return Promise.resolve();
 }
 
 function setScannerStatus(kind, text) {
@@ -510,7 +618,7 @@ function setScannerStatus(kind, text) {
     const txt = document.getElementById('scanner-status-text');
     if (txt) txt.textContent = text;
     if (dot) {
-        dot.className = 'w-3 h-3 rounded-full ' + (
+        dot.className = 'w-3.5 h-3.5 rounded-full mx-auto mb-3 ' + (
             kind === 'SCANNING' ? 'bg-blue-500 animate-pulse' :
                 kind === 'ERROR' ? 'bg-red-500' :
                     kind === 'OPENING' ? 'bg-amber-500 animate-pulse' : 'bg-slate-400'
@@ -632,9 +740,9 @@ async function handleQRDecoded(decodedText) {
         if (typeof ActivityLog !== 'undefined' && siswaUser) {
             ActivityLog.log('presensi_qr', 'Presensi QR ' + ((session && (session.mataPelajaran || session.mapel_nama)) || '-'), siswaUser.nama);
         }
-        await updateSiswaStats();
         showScanResult({ valid: true, message: 'Presensi Berhasil', session: session }, 'OK');
         await loadRiwayat();
+        await updateSiswaStats();
     } finally {
         isProcessingScan = false;
     }
@@ -1022,7 +1130,7 @@ function renderInformasiList(errorMsg) {
     if (errorMsg) {
         container.innerHTML =
             '<div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">' +
-              escInfoHtml(errorMsg) +
+            escInfoHtml(errorMsg) +
             '</div>';
         if (toggleBtn) toggleBtn.classList.add('hidden');
         return;
@@ -1031,7 +1139,7 @@ function renderInformasiList(errorMsg) {
     if (!infoItems.length) {
         container.innerHTML =
             '<div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-500 text-center">' +
-              'Belum ada informasi sekolah untuk kelas Anda saat ini.' +
+            'Belum ada informasi sekolah untuk kelas Anda saat ini.' +
             '</div>';
         if (toggleBtn) toggleBtn.classList.add('hidden');
         return;
@@ -1064,12 +1172,12 @@ function renderInformasiList(errorMsg) {
         return '<button type="button" data-info-id="' + escInfoHtml(info.id) + '" ' +
             'class="w-full text-left p-3.5 rounded-xl border transition cursor-pointer block ' + cardStyle + '">' +
             '<div class="flex flex-wrap items-center justify-between gap-2 mb-1">' +
-              '<div class="flex flex-wrap items-center gap-1.5">' + statusBadge + targetBadge + '</div>' +
-              '<span class="text-[11px] text-slate-400">' + escInfoHtml(formatInformasiDate(info.published_at || info.created_at)) + '</span>' +
+            '<div class="flex flex-wrap items-center gap-1.5">' + statusBadge + targetBadge + '</div>' +
+            '<span class="text-[11px] text-slate-400">' + escInfoHtml(formatInformasiDate(info.published_at || info.created_at)) + '</span>' +
             '</div>' +
             '<p class="font-semibold text-slate-800 text-sm mb-1">' + escInfoHtml(info.judul) + '</p>' +
             '<p class="text-xs text-slate-600 line-clamp-2">' + escInfoHtml(snippet) + '</p>' +
-          '</button>';
+            '</button>';
     }).join('');
 }
 
@@ -1402,6 +1510,613 @@ async function initInformasiSiswa() {
     }
 }
 
+// ===== PENGAJUAN IZIN SISWA (IZIN SEKOLAH & IZIN PELAJARAN) =====
+let izinSekolahList = [];
+let izinPelajaranList = [];
+let izinMapelCatalog = [];
+let izinGuruCatalog = [];
+let izinActiveFilter = 'semua';
+let izinSekolahBuktiUrl = null;
+let izinPelajaranBuktiUrl = null;
+let isSubmittingIzinSekolah = false;
+let isSubmittingIzinPelajaran = false;
+let izinNotifHasInitial = false;
+let izinDecidedSeen = new Set();
+let izinUnsubscribeRealtime = null;
+
+function todayYmdLocal() {
+    if (window.UI && typeof window.UI.localYMD === 'function') return window.UI.localYMD();
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function getIzinStatusBadgeHtml(statusRaw) {
+    const s = String(statusRaw || '').trim().toLowerCase();
+    const label = (window.DB && typeof window.DB.formatIzinStatusLabel === 'function')
+        ? window.DB.formatIzinStatusLabel(s)
+        : (s || '-');
+    const tones = {
+        menunggu: 'bg-amber-100 text-amber-800 border-amber-200',
+        disetujui: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+        ditolak: 'bg-rose-100 text-rose-700 border-rose-200',
+        dibatalkan: 'bg-slate-200 text-slate-600 border-slate-300'
+    };
+    return '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ' + (tones[s] || 'bg-slate-100 text-slate-700 border-slate-200') + '">' + escInfoHtml(label) + '</span>';
+}
+
+function openIzinBuktiModal(url) {
+    if (!url) return;
+    const modal = document.getElementById('izin-bukti-modal');
+    const img = document.getElementById('izin-bukti-modal-img');
+    if (img) img.src = url;
+    if (modal) modal.classList.remove('hidden');
+}
+
+function closeIzinBuktiModal() {
+    const modal = document.getElementById('izin-bukti-modal');
+    const img = document.getElementById('izin-bukti-modal-img');
+    if (modal) modal.classList.add('hidden');
+    if (img) img.src = '';
+}
+
+function updateIzinJamVisibility() {
+    const jenisEl = document.getElementById('izs-jenis');
+    const jamWrap = document.getElementById('izs-jam-wrap');
+    const jamInput = document.getElementById('izs-jam');
+    const jamLabel = document.getElementById('izs-jam-label');
+    if (!jenisEl || !jamWrap || !jamInput) return;
+    const val = jenisEl.value;
+    if (val === 'terlambat' || val === 'pulang_awal') {
+        jamWrap.classList.remove('hidden');
+        jamInput.required = true;
+        if (jamLabel) {
+            jamLabel.textContent = val === 'terlambat'
+                ? 'Jam Perkiraan Kedatangan'
+                : 'Jam Perkiraan Kepulangan';
+        }
+    } else {
+        jamWrap.classList.add('hidden');
+        jamInput.required = false;
+        jamInput.value = '';
+    }
+}
+
+function switchIzinFormTab(tab) {
+    const btnSek = document.getElementById('tab-btn-izin-sekolah');
+    const btnPel = document.getElementById('tab-btn-izin-pelajaran');
+    const formSek = document.getElementById('form-izin-sekolah');
+    const formPel = document.getElementById('form-izin-pelajaran');
+    const isPel = tab === 'pelajaran';
+    if (formSek) formSek.classList.toggle('hidden', isPel);
+    if (formPel) formPel.classList.toggle('hidden', !isPel);
+    if (btnSek) {
+        btnSek.className = isPel
+            ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-800 transition'
+            : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-navy-800 text-white shadow-xs transition';
+    }
+    if (btnPel) {
+        btnPel.className = isPel
+            ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 text-white shadow-xs transition'
+            : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-800 transition';
+    }
+}
+
+function populateIzinMapelAndGuru() {
+    const mapelEl = document.getElementById('izp-mapel');
+    const guruEl = document.getElementById('izp-guru');
+    if (!mapelEl || !guruEl) return;
+
+    const assignedMapelIds = new Set();
+    (izinGuruCatalog || []).forEach(function (g) {
+        const sids = Array.isArray(g.subject_ids) ? g.subject_ids : [];
+        sids.forEach(function (id) { assignedMapelIds.add(String(id)); });
+    });
+
+    const activeMapels = (izinMapelCatalog || []).filter(function (m) {
+        return m && (m.status || 'aktif') === 'aktif';
+    });
+
+    if (!activeMapels.length) {
+        mapelEl.innerHTML = '<option value="">Belum ada mata pelajaran tersedia</option>';
+        guruEl.innerHTML = '<option value="">— Tidak tersedia —</option>';
+        return;
+    }
+
+    // Prioritaskan mapel yang memang sudah memiliki guru pengampu
+    const sorted = activeMapels.slice().sort(function (a, b) {
+        const aHas = assignedMapelIds.has(String(a.id)) ? 0 : 1;
+        const bHas = assignedMapelIds.has(String(b.id)) ? 0 : 1;
+        if (aHas !== bHas) return aHas - bHas;
+        return String(a.nama || '').localeCompare(String(b.nama || ''));
+    });
+
+    mapelEl.innerHTML = '<option value="">— Pilih Mata Pelajaran —</option>' +
+        sorted.map(function (m) {
+            const hasGuru = assignedMapelIds.has(String(m.id));
+            return '<option value="' + escInfoHtml(m.id) + '">' + escInfoHtml(m.nama) +
+                (hasGuru ? '' : ' (Belum ada guru pengampu)') + '</option>';
+        }).join('');
+
+    updateIzinGuruOptionsForMapel(mapelEl.value);
+}
+
+function updateIzinGuruOptionsForMapel(mapelId) {
+    const guruEl = document.getElementById('izp-guru');
+    if (!guruEl) return;
+    const mid = String(mapelId || '').trim();
+    if (!mid) {
+        guruEl.innerHTML = '<option value="">— Pilih Mata Pelajaran Terlebih Dahulu —</option>';
+        return;
+    }
+    const matched = (izinGuruCatalog || []).filter(function (g) {
+        const sids = Array.isArray(g.subject_ids) ? g.subject_ids : [];
+        return sids.some(function (id) { return String(id) === mid; });
+    });
+    if (!matched.length) {
+        guruEl.innerHTML = '<option value="">— Belum ada guru pengampu untuk mapel ini —</option>';
+        return;
+    }
+    guruEl.innerHTML = (matched.length > 1 ? '<option value="">— Pilih Guru Pengampu —</option>' : '') +
+        matched.map(function (g) {
+            return '<option value="' + escInfoHtml(g.id) + '">' + escInfoHtml(g.nama) + '</option>';
+        }).join('');
+}
+
+function renderIzinKeputusanNotif() {
+    const box = document.getElementById('izin-notif-list');
+    if (!box) return;
+    const decided = [];
+    (izinSekolahList || []).forEach(function (r) {
+        if (r && (r.status === 'disetujui' || r.status === 'ditolak')) {
+            decided.push({
+                kind: 'Izin Sekolah',
+                judul: (window.DB && window.DB.formatJenisIzinSekolahLabel ? window.DB.formatJenisIzinSekolahLabel(r.jenis_izin) : r.jenis_izin),
+                tanggal: r.tanggal,
+                status: r.status,
+                catatan: r.catatan_wali,
+                oleh: r.decided_by_nama || r.wali_kelas_nama || 'Wali Kelas',
+                ts: new Date(r.decided_at || r.updated_at || r.created_at || 0).getTime()
+            });
+        }
+    });
+    (izinPelajaranList || []).forEach(function (r) {
+        if (r && (r.status === 'disetujui' || r.status === 'ditolak')) {
+            decided.push({
+                kind: 'Izin Pelajaran',
+                judul: (r.mapel_nama || 'Mata Pelajaran') + ' (' + (r.jam_pelajaran || '-') + ')',
+                tanggal: r.tanggal,
+                status: r.status,
+                catatan: r.catatan_guru,
+                oleh: r.decided_by_nama || r.guru_nama || 'Guru Pengampu',
+                ts: new Date(r.decided_at || r.updated_at || r.created_at || 0).getTime()
+            });
+        }
+    });
+    decided.sort(function (a, b) { return b.ts - a.ts; });
+    const latest = decided.slice(0, 3);
+    if (!latest.length) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+    }
+    box.classList.remove('hidden');
+    box.innerHTML = '<p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Keputusan Izin Terbaru</p>' +
+        latest.map(function (it) {
+            const tone = it.status === 'disetujui' ? 'bg-emerald-50/70 border-emerald-200' : 'bg-rose-50/70 border-rose-200';
+            return '<div class="p-3 rounded-xl border text-xs ' + tone + '">' +
+                '<div class="flex flex-wrap items-center justify-between gap-2 mb-1">' +
+                '<span class="font-semibold text-slate-800">' + escInfoHtml(it.kind + ': ' + it.judul) + '</span>' +
+                getIzinStatusBadgeHtml(it.status) +
+                '</div>' +
+                '<p class="text-slate-600">Tanggal ' + escInfoHtml(formatTanggal(it.tanggal)) + ' • Oleh ' + escInfoHtml(it.oleh) +
+                (it.catatan ? (' • Catatan: "' + escInfoHtml(it.catatan) + '"') : '') + '</p>' +
+                '</div>';
+        }).join('');
+}
+
+function renderIzinRiwayat(errorMsg) {
+    const container = document.getElementById('list-riwayat-izin');
+    const navBadge = document.getElementById('nav-izin-badge');
+    if (!container) return;
+
+    const pendingCount = (izinSekolahList || []).filter(function (x) { return x.status === 'menunggu'; }).length +
+        (izinPelajaranList || []).filter(function (x) { return x.status === 'menunggu'; }).length;
+    if (navBadge) {
+        if (pendingCount > 0) {
+            navBadge.textContent = String(pendingCount);
+            navBadge.classList.remove('hidden');
+        } else {
+            navBadge.classList.add('hidden');
+        }
+    }
+
+    if (errorMsg) {
+        container.innerHTML = '<div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">' + escInfoHtml(errorMsg) + '</div>';
+        return;
+    }
+
+    const combined = [];
+    if (izinActiveFilter === 'semua' || izinActiveFilter === 'sekolah') {
+        (izinSekolahList || []).forEach(function (r) {
+            combined.push({ type: 'sekolah', row: r, ts: new Date(r.created_at || r.tanggal || 0).getTime() });
+        });
+    }
+    if (izinActiveFilter === 'semua' || izinActiveFilter === 'pelajaran') {
+        (izinPelajaranList || []).forEach(function (r) {
+            combined.push({ type: 'pelajaran', row: r, ts: new Date(r.created_at || r.tanggal || 0).getTime() });
+        });
+    }
+    combined.sort(function (a, b) { return b.ts - a.ts; });
+
+    if (!combined.length) {
+        container.innerHTML = '<div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-500 text-center">Belum ada riwayat pengajuan izin.</div>';
+        return;
+    }
+
+    container.innerHTML = combined.map(function (entry) {
+        const r = entry.row;
+        const isSek = entry.type === 'sekolah';
+        const title = isSek
+            ? ((window.DB && window.DB.formatJenisIzinSekolahLabel) ? window.DB.formatJenisIzinSekolahLabel(r.jenis_izin) : r.jenis_izin)
+            : ('Izin Pelajaran: ' + (r.mapel_nama || '-'));
+        const typeBadge = isSek
+            ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-navy-50 text-navy-800 border border-navy-200">Izin Sekolah</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 text-teal-800 border border-teal-200">Izin Pelajaran</span>';
+        const timeInfo = isSek
+            ? (r.jam_perkiraan ? (' • Perkiraan pukul ' + r.jam_perkiraan) : '')
+            : (' • ' + (r.jam_pelajaran || '-'));
+        const approver = isSek
+            ? (r.decided_by_nama || r.wali_kelas_nama || 'Wali Kelas')
+            : (r.guru_nama || 'Guru Pengampu');
+        const note = isSek ? r.catatan_wali : r.catatan_guru;
+
+        return '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+            '<div class="flex flex-wrap items-center gap-1.5">' + typeBadge + getIzinStatusBadgeHtml(r.status) + '</div>' +
+            '<span class="text-xs text-slate-500">' + escInfoHtml(formatTanggal(r.tanggal) + timeInfo) + '</span>' +
+            '</div>' +
+            '<p class="text-sm font-semibold text-slate-800">' + escInfoHtml(title) + '</p>' +
+            '<p class="text-xs text-slate-600">Alasan: ' + escInfoHtml(r.alasan) + '</p>' +
+            '<p class="text-xs text-slate-500">Penanggung jawab: <span class="font-medium text-slate-700">' + escInfoHtml(approver) + '</span>' +
+            (note ? (' • Catatan: <span class="text-slate-700 font-medium">"' + escInfoHtml(note) + '"</span>') : '') +
+            '</p>' +
+            ((r.bukti_url || r.status === 'menunggu')
+                ? '<div class="pt-1 flex flex-wrap items-center gap-2">' +
+                (r.bukti_url ? '<button type="button" data-izin-bukti="' + escInfoHtml(r.id) + '" data-izin-kind="' + entry.type + '" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">Lihat Bukti</button>' : '') +
+                (r.status === 'menunggu' ? '<button type="button" data-izin-cancel="' + escInfoHtml(r.id) + '" data-izin-kind="' + entry.type + '" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100">Batalkan</button>' : '') +
+                '</div>'
+                : '') +
+            '</div>';
+    }).join('');
+}
+
+async function refreshIzinSiswa(opts) {
+    const silent = Boolean(opts && opts.silent);
+    if (!siswaUser || !window.DB || typeof window.DB.listIzinSekolah !== 'function') return;
+    try {
+        const [sek, pel] = await Promise.all([
+            window.DB.listIzinSekolah({ siswaId: siswaUser.id }),
+            window.DB.listIzinPembelajaran({ siswaId: siswaUser.id })
+        ]);
+        izinSekolahList = Array.isArray(sek) ? sek : [];
+        izinPelajaranList = Array.isArray(pel) ? pel : [];
+
+        const decidedKeys = [];
+        izinSekolahList.concat(izinPelajaranList).forEach(function (r) {
+            if (r && (r.status === 'disetujui' || r.status === 'ditolak')) {
+                decidedKeys.push(String(r.id) + ':' + String(r.status));
+            }
+        });
+
+        if (!izinNotifHasInitial) {
+            decidedKeys.forEach(function (k) { izinDecidedSeen.add(k); });
+            izinNotifHasInitial = true;
+        } else {
+            const newlyDecided = decidedKeys.filter(function (k) { return !izinDecidedSeen.has(k); });
+            if (newlyDecided.length > 0) {
+                newlyDecided.forEach(function (k) { izinDecidedSeen.add(k); });
+                if (window.UI && typeof window.UI.toast === 'function') {
+                    window.UI.toast('Ada keputusan pengajuan izin terbaru untuk Anda.', 'info', 5500);
+                }
+                if (infoSoundEnabled && !(typeof document !== 'undefined' && document.hidden)) {
+                    playNotificationDingSound();
+                }
+            }
+        }
+
+        renderIzinKeputusanNotif();
+        renderIzinRiwayat();
+    } catch (e) {
+        if (!silent) {
+            renderIzinRiwayat((e && e.message) || 'Fitur izin belum aktif di database.');
+        }
+    }
+}
+
+function bindIzinBuktiControl(prefix, onChanged) {
+    const pickBtn = document.getElementById('btn-' + prefix + '-pick-bukti');
+    const clearBtn = document.getElementById('btn-' + prefix + '-clear-bukti');
+    const fileInput = document.getElementById(prefix + '-bukti-input');
+    const previewImg = document.getElementById(prefix + '-bukti-preview');
+    const labelEl = document.getElementById(prefix + '-bukti-label');
+
+    function reset() {
+        onChanged(null);
+        if (fileInput) fileInput.value = '';
+        if (previewImg) { previewImg.src = ''; previewImg.classList.add('hidden'); }
+        if (clearBtn) clearBtn.classList.add('hidden');
+        if (labelEl) labelEl.textContent = 'Opsional • Maks. 3 MB';
+    }
+
+    if (pickBtn && fileInput && !pickBtn.dataset.bound) {
+        pickBtn.dataset.bound = '1';
+        pickBtn.addEventListener('click', function () { fileInput.click(); });
+    }
+    if (clearBtn && !clearBtn.dataset.bound) {
+        clearBtn.dataset.bound = '1';
+        clearBtn.addEventListener('click', reset);
+    }
+    if (fileInput && !fileInput.dataset.bound) {
+        fileInput.dataset.bound = '1';
+        fileInput.addEventListener('change', async function () {
+            const file = fileInput.files && fileInput.files[0];
+            if (!file) return;
+            if (labelEl) labelEl.textContent = 'Memproses ' + file.name + '…';
+            try {
+                if (!window.Layout || typeof window.Layout.processIzinBuktiFile !== 'function') {
+                    throw new Error('Pemroses gambar tidak tersedia.');
+                }
+                const out = await window.Layout.processIzinBuktiFile(file);
+                onChanged(out.dataUrl);
+                if (previewImg) { previewImg.src = out.dataUrl; previewImg.classList.remove('hidden'); }
+                if (clearBtn) clearBtn.classList.remove('hidden');
+                if (labelEl) labelEl.textContent = file.name + ' siap dilampirkan';
+            } catch (err) {
+                reset();
+                if (window.UI && typeof window.UI.toast === 'function') {
+                    window.UI.toast((err && err.message) || 'Bukti gambar tidak valid.', 'error');
+                }
+            }
+        });
+    }
+    return reset;
+}
+
+async function initIzinSiswa() {
+    const today = todayYmdLocal();
+    const izsTgl = document.getElementById('izs-tanggal');
+    const izpTgl = document.getElementById('izp-tanggal');
+    if (izsTgl && !izsTgl.value) izsTgl.value = today;
+    if (izpTgl && !izpTgl.value) izpTgl.value = today;
+
+    updateIzinJamVisibility();
+
+    const tabSek = document.getElementById('tab-btn-izin-sekolah');
+    const tabPel = document.getElementById('tab-btn-izin-pelajaran');
+    if (tabSek && !tabSek.dataset.bound) {
+        tabSek.dataset.bound = '1';
+        tabSek.addEventListener('click', function () { switchIzinFormTab('sekolah'); });
+    }
+    if (tabPel && !tabPel.dataset.bound) {
+        tabPel.dataset.bound = '1';
+        tabPel.addEventListener('click', function () { switchIzinFormTab('pelajaran'); });
+    }
+
+    const jenisEl = document.getElementById('izs-jenis');
+    if (jenisEl && !jenisEl.dataset.bound) {
+        jenisEl.dataset.bound = '1';
+        jenisEl.addEventListener('change', updateIzinJamVisibility);
+    }
+
+    const mapelEl = document.getElementById('izp-mapel');
+    if (mapelEl && !mapelEl.dataset.bound) {
+        mapelEl.dataset.bound = '1';
+        mapelEl.addEventListener('change', function () { updateIzinGuruOptionsForMapel(this.value); });
+    }
+
+    const resetIzsBukti = bindIzinBuktiControl('izs', function (val) { izinSekolahBuktiUrl = val; });
+    const resetIzpBukti = bindIzinBuktiControl('izp', function (val) { izinPelajaranBuktiUrl = val; });
+
+    const formSek = document.getElementById('form-izin-sekolah');
+    if (formSek && !formSek.dataset.bound) {
+        formSek.dataset.bound = '1';
+        formSek.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            if (isSubmittingIzinSekolah) return;
+            const jenis = (document.getElementById('izs-jenis') && document.getElementById('izs-jenis').value) || 'tidak_masuk';
+            const tanggal = (document.getElementById('izs-tanggal') && document.getElementById('izs-tanggal').value) || '';
+            const jam = (document.getElementById('izs-jam') && document.getElementById('izs-jam').value) || '';
+            const alasanEl = document.getElementById('izs-alasan');
+            const alasan = (alasanEl && alasanEl.value || '').trim();
+            if (!tanggal) { window.UI.toast('Tanggal izin wajib diisi.', 'warning'); return; }
+            if ((jenis === 'terlambat' || jenis === 'pulang_awal') && !jam) {
+                window.UI.toast('Jam perkiraan kedatangan/kepulangan wajib diisi.', 'warning');
+                return;
+            }
+            if (alasan.length < 3) { window.UI.toast('Alasan izin minimal 3 karakter.', 'warning'); return; }
+
+            const btn = document.getElementById('btn-kirim-izin-sekolah');
+            isSubmittingIzinSekolah = true;
+            if (btn) btn.disabled = true;
+            try {
+                await window.DB.ajukanIzinSekolah({
+                    jenis_izin: jenis,
+                    tanggal: tanggal,
+                    jam_perkiraan: (jenis === 'terlambat' || jenis === 'pulang_awal') ? jam : null,
+                    alasan: alasan,
+                    bukti_url: izinSekolahBuktiUrl
+                });
+                if (alasanEl) alasanEl.value = '';
+                resetIzsBukti();
+                window.UI.toast('Pengajuan izin sekolah berhasil dikirim ke Wali Kelas.', 'success');
+                await refreshIzinSiswa({ silent: true });
+            } catch (err) {
+                window.UI.toast((err && err.message) || 'Gagal mengirim izin sekolah.', 'error');
+            } finally {
+                isSubmittingIzinSekolah = false;
+                if (btn) btn.disabled = false;
+            }
+        });
+    }
+
+    const formPel = document.getElementById('form-izin-pelajaran');
+    if (formPel && !formPel.dataset.bound) {
+        formPel.dataset.bound = '1';
+        formPel.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            if (isSubmittingIzinPelajaran) return;
+            const mapelId = (document.getElementById('izp-mapel') && document.getElementById('izp-mapel').value) || '';
+            const guruId = (document.getElementById('izp-guru') && document.getElementById('izp-guru').value) || '';
+            const tanggal = (document.getElementById('izp-tanggal') && document.getElementById('izp-tanggal').value) || '';
+            const jamEl = document.getElementById('izp-jam');
+            const jam = (jamEl && jamEl.value || '').trim();
+            const alasanEl = document.getElementById('izp-alasan');
+            const alasan = (alasanEl && alasanEl.value || '').trim();
+            if (!mapelId) { window.UI.toast('Mata pelajaran wajib dipilih.', 'warning'); return; }
+            if (!guruId) { window.UI.toast('Guru pengampu wajib dipilih.', 'warning'); return; }
+            if (!tanggal) { window.UI.toast('Tanggal wajib diisi.', 'warning'); return; }
+            if (!jam) { window.UI.toast('Jam pelajaran wajib diisi.', 'warning'); return; }
+            if (alasan.length < 3) { window.UI.toast('Alasan izin minimal 3 karakter.', 'warning'); return; }
+
+            const btn = document.getElementById('btn-kirim-izin-pelajaran');
+            isSubmittingIzinPelajaran = true;
+            if (btn) btn.disabled = true;
+            try {
+                await window.DB.ajukanIzinPembelajaran({
+                    mapel_id: mapelId,
+                    guru_id: guruId,
+                    tanggal: tanggal,
+                    jam_pelajaran: jam,
+                    alasan: alasan,
+                    bukti_url: izinPelajaranBuktiUrl
+                });
+                if (jamEl) jamEl.value = '';
+                if (alasanEl) alasanEl.value = '';
+                resetIzpBukti();
+                window.UI.toast('Pengajuan izin pelajaran dikirim ke Guru Pengampu.', 'success');
+                await refreshIzinSiswa({ silent: true });
+            } catch (err) {
+                window.UI.toast((err && err.message) || 'Gagal mengirim izin pelajaran.', 'error');
+            } finally {
+                isSubmittingIzinPelajaran = false;
+                if (btn) btn.disabled = false;
+            }
+        });
+    }
+
+    const filterWrap = document.getElementById('izin-riwayat-filters');
+    if (filterWrap && !filterWrap.dataset.bound) {
+        filterWrap.dataset.bound = '1';
+        filterWrap.addEventListener('click', function (e) {
+            const b = e.target && e.target.closest ? e.target.closest('[data-izin-filter]') : null;
+            if (!b) return;
+            izinActiveFilter = b.getAttribute('data-izin-filter') || 'semua';
+            filterWrap.querySelectorAll('[data-izin-filter]').forEach(function (x) {
+                const active = x.getAttribute('data-izin-filter') === izinActiveFilter;
+                x.className = active
+                    ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-navy-700 text-white'
+                    : 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200';
+            });
+            renderIzinRiwayat();
+        });
+    }
+
+    const riwEl = document.getElementById('list-riwayat-izin');
+    if (riwEl && !riwEl.dataset.bound) {
+        riwEl.dataset.bound = '1';
+        riwEl.addEventListener('click', async function (e) {
+            const bBukti = e.target && e.target.closest ? e.target.closest('[data-izin-bukti]') : null;
+            if (bBukti) {
+                const id = bBukti.getAttribute('data-izin-bukti');
+                const kind = bBukti.getAttribute('data-izin-kind');
+                const pool = kind === 'sekolah' ? izinSekolahList : izinPelajaranList;
+                const found = pool.find(function (x) { return String(x.id) === String(id); });
+                if (found && found.bukti_url) openIzinBuktiModal(found.bukti_url);
+                return;
+            }
+            const bCancel = e.target && e.target.closest ? e.target.closest('[data-izin-cancel]') : null;
+            if (bCancel) {
+                const id = bCancel.getAttribute('data-izin-cancel');
+                const kind = bCancel.getAttribute('data-izin-kind');
+                if (!confirm('Batalkan pengajuan izin ini?')) return;
+                bCancel.disabled = true;
+                try {
+                    if (kind === 'sekolah') await window.DB.batalkanIzinSekolah(id);
+                    else await window.DB.batalkanIzinPembelajaran(id);
+                    window.UI.toast('Pengajuan izin dibatalkan.', 'success');
+                    await refreshIzinSiswa({ silent: true });
+                } catch (err) {
+                    window.UI.toast((err && err.message) || 'Gagal membatalkan pengajuan.', 'error');
+                    bCancel.disabled = false;
+                }
+            }
+        });
+    }
+
+    const closeBuktiBtn = document.getElementById('btn-close-izin-bukti');
+    const buktiModal = document.getElementById('izin-bukti-modal');
+    if (closeBuktiBtn && !closeBuktiBtn.dataset.bound) {
+        closeBuktiBtn.dataset.bound = '1';
+        closeBuktiBtn.addEventListener('click', closeIzinBuktiModal);
+    }
+    if (buktiModal && !buktiModal.dataset.bound) {
+        buktiModal.dataset.bound = '1';
+        buktiModal.addEventListener('click', function (e) {
+            if (e.target === buktiModal) closeIzinBuktiModal();
+        });
+    }
+
+    if (window.DB) {
+        try {
+            const [mList, gList] = await Promise.all([
+                typeof window.DB.listMapel === 'function' ? window.DB.listMapel() : Promise.resolve([]),
+                typeof window.DB.listGuruMapelForIzin === 'function' ? window.DB.listGuruMapelForIzin().catch(function () { return []; }) : Promise.resolve([])
+            ]);
+            izinMapelCatalog = Array.isArray(mList) ? mList : [];
+            izinGuruCatalog = Array.isArray(gList) ? gList : [];
+            populateIzinMapelAndGuru();
+        } catch (e) {
+            populateIzinMapelAndGuru();
+        }
+    }
+
+    await refreshIzinSiswa();
+
+    if (window.DB && typeof window.DB.subscribeIzin === 'function') {
+        if (typeof izinUnsubscribeRealtime === 'function') izinUnsubscribeRealtime();
+        izinUnsubscribeRealtime = window.DB.subscribeIzin(async function () {
+            await refreshIzinSiswa({ silent: true });
+            await loadRiwayat();
+            await updateSiswaStats();
+        });
+    }
+}
+
+function getDeduplicatedApprovedFullDayIzin(attendanceRecords) {
+    const seenDates = new Set();
+    const seenNoDateIds = new Set();
+    (Array.isArray(attendanceRecords) ? attendanceRecords : []).forEach(function (r) {
+        if (!r || String(r.status || '').trim().toLowerCase() !== 'izin') return;
+        const tgl = r.tanggal ? String(r.tanggal).slice(0, 10) : '';
+        if (tgl) seenDates.add(tgl);
+    });
+    const out = [];
+    (izinSekolahList || []).forEach(function (iz) {
+        if (!iz || iz.status !== 'disetujui' || iz.jenis_izin !== 'tidak_masuk') return;
+        const tgl = iz.tanggal ? String(iz.tanggal).slice(0, 10) : '';
+        if (tgl) {
+            if (seenDates.has(tgl)) return;
+            seenDates.add(tgl);
+        } else if (iz.id) {
+            const key = String(iz.id);
+            if (seenNoDateIds.has(key)) return;
+            seenNoDateIds.add(key);
+        }
+        out.push(iz);
+    });
+    return out;
+}
+
 // ===== RIAWAYAT =====
 async function loadRiwayat() {
     const bulanEl = document.getElementById('filter-bulan');
@@ -1421,8 +2136,9 @@ async function loadRiwayat() {
     try {
         const raw = await AttendanceStore.getRecords();
         const records = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.data) ? raw.data : []);
-        
-        // Normalisasi data dari database supabase / lokal
+        const dedupIzin = getDeduplicatedApprovedFullDayIzin(records);
+
+        // Normalisasi data presensi QR + izin sekolah 1 hari penuh yang disetujui (tanpa mengubah attendance_records)
         const normalized = records.map(r => ({
             id: r.id,
             studentId: r.siswa_id || r.studentId || (siswaUser && siswaUser.id),
@@ -1432,8 +2148,30 @@ async function loadRiwayat() {
             status: r.status || 'Hadir',
             tanggal: r.tanggal,
             jam: r.jam,
+            isIzinSekolah: false,
             waktuScan: r.waktu_scan || r.waktuScan || (r.tanggal && r.jam ? (r.tanggal + 'T' + r.jam) : r.tanggal || new Date().toISOString())
         }));
+
+        dedupIzin.forEach(function (iz) {
+            normalized.push({
+                id: iz.id,
+                studentId: iz.siswa_id,
+                mataPelajaran: 'Izin Sekolah (Satu Hari Penuh)',
+                jurusan: iz.jurusan || (siswaUser && siswaUser.jurusan) || '-',
+                guruNama: 'Wali Kelas: ' + (iz.decided_by_nama || iz.wali_kelas_nama || '-'),
+                status: 'izin',
+                tanggal: iz.tanggal,
+                jam: null,
+                isIzinSekolah: true,
+                waktuScan: null
+            });
+        });
+
+        normalized.sort(function (a, b) {
+            const ta = new Date(a.waktuScan || (a.tanggal ? (String(a.tanggal).slice(0, 10) + 'T07:00:00') : 0)).getTime();
+            const tb = new Date(b.waktuScan || (b.tanggal ? (String(b.tanggal).slice(0, 10) + 'T07:00:00') : 0)).getTime();
+            return tb - ta;
+        });
 
         renderRiwayat(normalized, bulan, tahun);
     } catch (err) {
@@ -1477,35 +2215,19 @@ function getStatusBadge(status) {
     return '<span class="px-2 py-0.5 rounded-full text-xs font-semibold ' + cls + '">' + label + '</span>';
 }
 
-// Render riwayat + statistik (dipakai jalur Supabase & lokal).
+// Render riwayat tabel + mobile (stat-total/stat-mapel/stat-bulan dikelola tunggal di updateSiswaStats).
 function renderRiwayat(semua, bulan, tahun) {
-
-    // Statistik
-    const now = new Date();
-    const bulanIni = now.getMonth() + 1;
-    const tahunIni = now.getFullYear();
-
     let data = semua;
     if (bulan || tahun) {
         data = data.filter(r => {
-            const d = new Date(r.waktuScan);
+            const rawDate = r.waktuScan || (r.tanggal ? (String(r.tanggal).slice(0, 10) + 'T00:00:00') : '');
+            const d = new Date(rawDate);
             if (isNaN(d)) return false;
             const mOk = !bulan || (d.getMonth() + 1) === parseInt(bulan, 10);
             const yOk = !tahun || d.getFullYear() === parseInt(tahun, 10);
             return mOk && yOk;
         });
     }
-
-    const total = semua.length;
-    const mapelSet = new Set(semua.map(p => p.mataPelajaran));
-    const kehadiranBulanIni = semua.filter(p => {
-        const d = new Date(p.waktuScan);
-        return !isNaN(d) && d.getMonth() + 1 === bulanIni && d.getFullYear() === tahunIni;
-    }).length;
-
-    document.getElementById('stat-total').textContent = total;
-    document.getElementById('stat-mapel').textContent = mapelSet.size;
-    document.getElementById('stat-bulan').textContent = kehadiranBulanIni;
 
     // Update tabel (desktop) + card list (mobile)
     const tbody = document.getElementById('riwayat-body');
@@ -1523,10 +2245,15 @@ function renderRiwayat(semua, bulan, tahun) {
     }
 
     const renderOne = (item, index) => {
-        const d = new Date(item.waktuScan);
-        const tgl = isNaN(d) ? '-' :
-            d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-        const jam = isNaN(d) ? '-' : d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        const rawDate = item.waktuScan || (item.tanggal ? (String(item.tanggal).slice(0, 10) + 'T00:00:00') : '');
+        const d = new Date(rawDate);
+        const tgl = item.tanggal
+            ? String(item.tanggal).slice(0, 10)
+            : (isNaN(d) ? '-' :
+                d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'));
+        const jam = (item.isIzinSekolah || item.jam === null)
+            ? '-'
+            : (isNaN(d) ? '-' : d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
         return { tgl: tgl, jam: jam, mapel: item.mataPelajaran, jurusan: (item.jurusan || '-'), guru: (item.guruNama || '-'), status: item.status || 'Hadir' };
     };
 
@@ -1583,18 +2310,73 @@ function parking_absensi_KEY() { return 'parking_absensi'; }
 
 // Google Maps JavaScript API (browser key - BUKAN secret/service key).
 const GOOGLE_MAPS_API_KEY = (window.MUPA && window.MUPA.googleMapsApiKey) || 'AIzaSyCdg116ltvhrNOIVSItzptWjwDgfLnP7Tk';
+let siswaSchoolSettings = null;
+
+function applySiswaSchoolSettings(settings) {
+    if (!settings || typeof settings !== 'object') return;
+    siswaSchoolSettings = settings;
+    const school = getSchoolLocation();
+    const radEl = document.getElementById('parking-radius-info');
+    if (radEl) radEl.textContent = school.radiusM + ' meter';
+    const link = document.getElementById('parking-gmaps-link');
+    if (link) link.href = 'https://www.google.com/maps/search/?api=1&query=' + school.lat + ',' + school.lng;
+
+    if (lastGpsFix && isFinite(lastGpsFix.lat) && isFinite(lastGpsFix.lng)) {
+        lastGpsFix.dist = haversineMeters(lastGpsFix.lat, lastGpsFix.lng, school.lat, school.lng);
+        updateParkingUi(lastGpsFix, school);
+    } else if (gmap) {
+        syncSchoolMarkerAndCircle(school);
+        gmap.setCenter({ lat: school.lat, lng: school.lng });
+    }
+}
+
+async function initSiswaSchoolSettings() {
+    if (window.Layout && typeof window.Layout.syncSchoolBrandingFromDb === 'function') {
+        try {
+            const loaded = await window.Layout.syncSchoolBrandingFromDb(function (updated) {
+                applySiswaSchoolSettings(updated);
+            });
+            if (loaded) applySiswaSchoolSettings(loaded);
+            return loaded;
+        } catch (e) { /* gunakan cache / default */ }
+    }
+    if (window.DB && typeof window.DB.getSettings === 'function') {
+        try {
+            const loaded = await window.DB.getSettings();
+            if (loaded) applySiswaSchoolSettings(loaded);
+            return loaded;
+        } catch (e) { /* gunakan cache / default */ }
+    }
+    return null;
+}
 
 // Callback kegagalan autentikasi Google Maps (HTTP Referrer / quota / disabled API)
-window.gm_authFailure = function () {
-    console.warn('[Google Maps] gm_authFailure dipicu. Mengalihkan ke visualisasi radius fallback.');
+function handleSiswaGmapsFailure(reason) {
+    console.warn('[Google Maps] Gagal autentikasi/memuat peta:', reason || 'AUTH_FAILED');
+    gmap = null;
+    gmapSchoolMarker = null;
+    gmapUserMarker = null;
+    gmapUserInfoWindow = null;
+    gmapCircle = null;
+    gmapInfoWindow = null;
+    gmapInitPromise = null;
+    gmapLoadPromise = null;
     const note = document.getElementById('parking-gmaps-note');
-    if (note) note.textContent = 'Google Maps gagal dimuat (cek batasan HTTP Referrer / Maps JavaScript API). Visualisasi radius lokal digunakan.';
+    if (note) {
+        note.textContent = reason === 'AUTH_FAILED'
+            ? 'Google Maps gagal dimuat (periksa HTTP Referrer, Maps JavaScript API, atau Billing di Google Cloud Console). Visualisasi radius lokal digunakan.'
+            : 'Google Maps tidak dapat dimuat sementara. Visualisasi radius lokal digunakan.';
+    }
     renderParkingFallback(lastGpsFix, getSchoolLocation());
-};
+}
 
-// Titik resmi sekolah (sumber kebenaran: SchoolSettings / mupa_settings,
-// default di attendance.js). Alamat resmi:
-// Jl. Pakem-Turi KM 0,5, Pakem Binangun, Kec. Pakem, Kab. Sleman, DIY
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('mupa:gmaps-auth-failure', function () {
+        handleSiswaGmapsFailure('AUTH_FAILED');
+    });
+}
+
+// Titik resmi sekolah (sumber kebenaran: public.settings DB -> cache -> window.MUPA.school)
 const SCHOOL_ADDRESS_TEXT = 'Jl. Pakem-Turi KM 0,5<br>Pakem Binangun, Sleman, DIY';
 
 // State peta Google (dimuat sekali - tanpa duplicate script/callback)
@@ -1613,19 +2395,55 @@ function formatDistance(m) {
     return m < 1000 ? Math.round(m) + ' meter' : (m / 1000).toFixed(1).replace('.', ',') + ' km';
 }
 
-// Loader Google Maps JS API (aman dari double-load & race condition)
+// Loader Google Maps JS API (delegasi ke Layout.loadGoogleMapsApi agar konsisten & aman)
 function loadGoogleMapsApi() {
+    if (window.Layout && typeof window.Layout.loadGoogleMapsApi === 'function') {
+        return window.Layout.loadGoogleMapsApi();
+    }
     if (!GOOGLE_MAPS_API_KEY) return Promise.reject(new Error('NO_KEY'));
-    if (window.google && window.google.maps) return Promise.resolve();
+    if (window.__mupaGmapsAuthFailed) return Promise.reject(new Error('AUTH_FAILED'));
+    if (window.google && window.google.maps && typeof window.google.maps.Map === 'function') {
+        return Promise.resolve(window.google.maps);
+    }
     if (gmapLoadPromise) return gmapLoadPromise;
     gmapLoadPromise = new Promise(function (resolve, reject) {
-        window.__mupaGmapsReady = function () { resolve(); };
+        var settled = false;
+        var timer = setTimeout(function () {
+            if (settled) return;
+            settled = true;
+            gmapLoadPromise = null;
+            reject(new Error('TIMEOUT'));
+        }, 12000);
+        window.__mupaGmapsReady = async function () {
+            try {
+                if (window.google && window.google.maps && typeof window.google.maps.Map !== 'function' && typeof window.google.maps.importLibrary === 'function') {
+                    await window.google.maps.importLibrary('maps');
+                }
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                resolve(window.google.maps);
+            } catch (e) {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                gmapLoadPromise = null;
+                reject(e);
+            }
+        };
         var s = document.createElement('script');
+        s.id = 'mupa-google-maps-sdk';
         s.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(GOOGLE_MAPS_API_KEY) + '&callback=__mupaGmapsReady&loading=async';
         s.async = true;
-        s.onerror = function () { gmapLoadPromise = null; reject(new Error('LOAD_FAIL')); };
+        s.defer = true;
+        s.onerror = function () {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            gmapLoadPromise = null;
+            reject(new Error('LOAD_FAIL'));
+        };
         document.head.appendChild(s);
-        setTimeout(function () { reject(new Error('TIMEOUT')); }, 12000);
     });
     return gmapLoadPromise;
 }
@@ -1634,13 +2452,20 @@ let gpsWatchId = null;
 let lastGpsFix = null; // { lat, lng, accuracy, dist }
 
 function getSchoolLocation() {
-    const s = (typeof SchoolSettings !== 'undefined') ? SchoolSettings.get() : {};
+    const cached = (window.DB && typeof window.DB.getCachedSettings === 'function') ? window.DB.getCachedSettings() : null;
+    const s = siswaSchoolSettings || cached || {};
     const defaultSchool = (window.MUPA && window.MUPA.school) || {};
-    const lat = (s && isFinite(Number(s.schoolLat))) ? Number(s.schoolLat) : (defaultSchool && isFinite(Number(defaultSchool.lat)) ? Number(defaultSchool.lat) : -7.663035);
-    const lng = (s && isFinite(Number(s.schoolLng))) ? Number(s.schoolLng) : (defaultSchool && isFinite(Number(defaultSchool.lng)) ? Number(defaultSchool.lng) : 110.4143683);
-    const radiusM = (s && Number(s.parkingRadiusM)) || (defaultSchool && Number(defaultSchool.radiusM)) || 100;
+    const lat = (s && s.school_lat != null && isFinite(Number(s.school_lat))) ? Number(s.school_lat)
+        : ((s && s.schoolLat != null && isFinite(Number(s.schoolLat))) ? Number(s.schoolLat)
+            : (defaultSchool && isFinite(Number(defaultSchool.lat)) ? Number(defaultSchool.lat) : -7.663035));
+    const lng = (s && s.school_lng != null && isFinite(Number(s.school_lng))) ? Number(s.school_lng)
+        : ((s && s.schoolLng != null && isFinite(Number(s.schoolLng))) ? Number(s.schoolLng)
+            : (defaultSchool && isFinite(Number(defaultSchool.lng)) ? Number(defaultSchool.lng) : 110.4143683));
+    const radiusM = (s && Number(s.parking_radius_m) >= 10) ? Number(s.parking_radius_m)
+        : ((s && Number(s.parkingRadiusM) >= 10) ? Number(s.parkingRadiusM)
+            : ((defaultSchool && Number(defaultSchool.radiusM) >= 10) ? Number(defaultSchool.radiusM) : 100));
     return {
-        name: (s && s.schoolName) || (window.MUPA && window.MUPA.schoolName) || 'SMKS Muhammadiyah Pakem',
+        name: (s && (s.nama_sekolah || s.schoolName)) || (window.MUPA && window.MUPA.schoolName) || 'SMKS Muhammadiyah Pakem',
         lat: lat,
         lng: lng,
         radiusM: radiusM
@@ -1685,40 +2510,71 @@ function setParkingButtonEnabled(enabled) {
     }
 }
 
+function syncSchoolMarkerAndCircle(school) {
+    if (!gmap || !school) return;
+    var pos = { lat: school.lat, lng: school.lng };
+    if (gmapSchoolMarker) {
+        gmapSchoolMarker.setPosition(pos);
+        gmapSchoolMarker.setTitle(school.name);
+    }
+    if (gmapCircle) {
+        gmapCircle.setCenter(pos);
+        gmapCircle.setRadius(school.radiusM);
+    }
+    if (gmapInfoWindow) {
+        var safeName = (window.UI && typeof window.UI.esc === 'function') ? window.UI.esc(school.name) : String(school.name || '');
+        gmapInfoWindow.setContent(
+            '<div style="font-family:sans-serif;max-width:240px;padding:4px">' +
+            '<p style="margin:0;font-weight:bold;color:#1E293B">' + safeName + '</p>' +
+            '<p style="margin:4px 0 0;font-size:12px;color:#64748B">' + SCHOOL_ADDRESS_TEXT + '</p>' +
+            '<p style="margin:4px 0 0;font-size:11px;font-weight:600;color:#0D9488">Radius presensi: ' + school.radiusM + ' meter</p></div>'
+        );
+    }
+}
+
 // Render peta: Google Maps JavaScript API bila API key tersedia
 // (marker sekolah + marker siswa + circle geofence); jika tidak:
 // visualisasi radius terhitung dari GPS nyata (bukan data dummy).
 function renderParkingMap(fix, school) {
     const mapEl = document.getElementById('parking-map');
     if (!mapEl) return;
-    if (GOOGLE_MAPS_API_KEY) {
-        initGoogleMap(school).then(function () {
+    if (GOOGLE_MAPS_API_KEY && !window.__mupaGmapsAuthFailed) {
+        initGoogleMap(school).then(function (ok) {
+            if (!ok) return;
+            syncSchoolMarkerAndCircle(school);
             updateGoogleMapMarkers(fix, school);
             const note = document.getElementById('parking-gmaps-note');
             if (note) note.textContent = '';
-        }).catch(function () {
-            // Peta gagal dimuat → fallback visual, GPS/geofence TETAP berjalan
-            const note = document.getElementById('parking-gmaps-note');
-            if (note) note.textContent = 'Google Maps gagal dimuat. Visualisasi radius lokal digunakan.';
-            renderParkingFallback(fix, school);
+        }).catch(function (err) {
+            handleSiswaGmapsFailure(err && err.message ? err.message : 'LOAD_FAIL');
         });
         return;
     }
-    const note = document.getElementById('parking-gmaps-note');
-    if (note) note.textContent = 'Google Maps belum dikonfigurasi. Masukkan Google Maps API Key untuk menampilkan peta.';
-    renderParkingFallback(fix, school);
+    if (!GOOGLE_MAPS_API_KEY) {
+        const note = document.getElementById('parking-gmaps-note');
+        if (note) note.textContent = 'Google Maps belum dikonfigurasi. Visualisasi radius lokal digunakan.';
+        renderParkingFallback(fix, school);
+        return;
+    }
+    handleSiswaGmapsFailure('AUTH_FAILED');
 }
 
 // Init peta Google sekali (marker sekolah + InfoWindow alamat + circle geofence)
 function initGoogleMap(school) {
-    if (gmap) return Promise.resolve(true);
+    if (gmap) {
+        syncSchoolMarkerAndCircle(school);
+        return Promise.resolve(true);
+    }
     if (gmapInitPromise) return gmapInitPromise;
 
     gmapInitPromise = loadGoogleMapsApi().then(function () {
         if (gmap) return true;
         var mapEl = document.getElementById('parking-map');
         if (!mapEl) return false;
-        mapEl.className = 'w-full min-h-[250px] rounded-xl border border-teal-300 overflow-hidden';
+        if (!window.google || !window.google.maps || typeof window.google.maps.Map !== 'function') {
+            throw new Error('MAP_CLASS_MISSING');
+        }
+        mapEl.className = 'w-full h-[280px] sm:h-[320px] min-h-[280px] rounded-xl border border-teal-300 overflow-hidden bg-slate-100';
         mapEl.innerHTML = '';
         gmap = new google.maps.Map(mapEl, {
             center: { lat: school.lat, lng: school.lng },
@@ -1727,9 +2583,10 @@ function initGoogleMap(school) {
             streetViewControl: false,
             fullscreenControl: true
         });
+        var safeName = (window.UI && typeof window.UI.esc === 'function') ? window.UI.esc(school.name) : String(school.name || '');
         gmapInfoWindow = new google.maps.InfoWindow({
             content: '<div style="font-family:sans-serif;max-width:240px;padding:4px">' +
-                '<p style="margin:0;font-weight:bold;color:#1E293B">' + school.name + '</p>' +
+                '<p style="margin:0;font-weight:bold;color:#1E293B">' + safeName + '</p>' +
                 '<p style="margin:4px 0 0;font-size:12px;color:#64748B">' + SCHOOL_ADDRESS_TEXT + '</p>' +
                 '<p style="margin:4px 0 0;font-size:11px;font-weight:600;color:#0D9488">Radius presensi: ' + school.radiusM + ' meter</p></div>'
         });
@@ -1754,6 +2611,9 @@ function initGoogleMap(school) {
             zIndex: 10
         });
         return true;
+    }).catch(function (err) {
+        gmapInitPromise = null;
+        throw err;
     });
 
     return gmapInitPromise;
@@ -1868,11 +2728,10 @@ function renderParkingFallback(fix, school) {
 
 function updateParkingUi(fix, school) {
     const set = function (id, v) { const el = document.getElementById(id); if (el) el.textContent = v; };
-    set('gps-lat', fix ? fix.lat.toFixed(6) : '-');
-    set('gps-lng', fix ? fix.lng.toFixed(6) : '-');
     set('gps-acc', fix && fix.accuracy ? '±' + Math.round(fix.accuracy) + ' meter' : '-');
     set('gps-dist', fix && isFinite(fix.dist) ? formatDistance(fix.dist) : '-');
-    // Link Google Maps menuju titik resmi sekolah (koordinat resmi, bukan random)
+    set('parking-radius-info', school.radiusM + ' meter');
+    // Link Google Maps menuju titik resmi sekolah (tanpa menampilkan angka koordinat di layar)
     const link = document.getElementById('parking-gmaps-link');
     if (link) link.href = 'https://www.google.com/maps/search/?api=1&query=' + school.lat + ',' + school.lng;
     const inside = fix && isFinite(fix.dist) && fix.dist <= school.radiusM;
@@ -1942,6 +2801,8 @@ function initParkingGps() {
     }
 
     const school = getSchoolLocation();
+    const radInfo = document.getElementById('parking-radius-info');
+    if (radInfo) radInfo.textContent = school.radiusM + ' meter';
     const link = document.getElementById('parking-gmaps-link');
     if (link) link.href = 'https://www.google.com/maps/search/?api=1&query=' + school.lat + ',' + school.lng;
     if (!isFinite(school.lat) || !isFinite(school.lng)) {
@@ -2091,173 +2952,173 @@ function absensiParking() {
 }
 
 function cekRiwayatParking() {
-                        let list = [];
-                        try { list = JSON.parse(localStorage.getItem(PARKING_KEY) || '[]'); } catch (e) { list = []; }
-                        if (list.length === 0) {
-                            if (window.UI && typeof window.UI.toast === 'function') window.UI.toast('Belum ada riwayat absensi parkir.', 'warning');
-                            return;
-                        }
-                        const last = list[list.length - 1];
-                        if (window.UI && typeof window.UI.toast === 'function') {
-                            window.UI.toast('Riwayat terakhir: ' + last.status + ' - ' + new Date(last.timestamp).toLocaleString('id-ID'), 'info');
-                        }
-                    }
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem(PARKING_KEY) || '[]'); } catch (e) { list = []; }
+    if (list.length === 0) {
+        if (window.UI && typeof window.UI.toast === 'function') window.UI.toast('Belum ada riwayat absensi parkir.', 'warning');
+        return;
+    }
+    const last = list[list.length - 1];
+    if (window.UI && typeof window.UI.toast === 'function') {
+        window.UI.toast('Riwayat terakhir: ' + last.status + ' - ' + new Date(last.timestamp).toLocaleString('id-ID'), 'info');
+    }
+}
 
-                    // ============================================================
-                    // KARCIS PARKIR DIGITAL (MASUK / KELUAR KENDARAAN)
-                    // Data via ParkingTicketStore (mupa_parking_tickets).
-                    // Audio dipicu dari event klik (bukan autoplay) dan selalu
-                    // dibungkus try/catch agar kegagalan audio tidak mengganggu
-                    // proses parkir.
-                    // ============================================================
+// ============================================================
+// KARCIS PARKIR DIGITAL (MASUK / KELUAR KENDARAAN)
+// Data via ParkingTicketStore (mupa_parking_tickets).
+// Audio dipicu dari event klik (bukan autoplay) dan selalu
+// dibungkus try/catch agar kegagalan audio tidak mengganggu
+// proses parkir.
+// ============================================================
 
-                    // Bunyi KENDARAAN MASUK: beep pendek 1x (tinggi)
-                    function playEntrySound() {
-                        withReadyAudioContext(function (_ctx, now) {
-                            playTone(880, now, 0.15, 0.35); // satu beep pendek tinggi
-                        });
-                    }
+// Bunyi KENDARAAN MASUK: beep pendek 1x (tinggi)
+function playEntrySound() {
+    withReadyAudioContext(function (_ctx, now) {
+        playTone(880, now, 0.15, 0.35); // satu beep pendek tinggi
+    });
+}
 
-                    // Bunyi KENDARAAN KELUAR BERHASIL: beep-beep-beep (3x pendek, pola gate parkir)
-                    function playExitSuccessSound() {
-                        withReadyAudioContext(function (_ctx, now) {
-                            playTone(1000, now, 0.12, 0.4);
-                            playTone(1000, now + 0.20, 0.12, 0.4);
-                            playTone(1400, now + 0.40, 0.20, 0.45);
-                        });
-                    }
+// Bunyi KENDARAAN KELUAR BERHASIL: beep-beep-beep (3x pendek, pola gate parkir)
+function playExitSuccessSound() {
+    withReadyAudioContext(function (_ctx, now) {
+        playTone(1000, now, 0.12, 0.4);
+        playTone(1000, now + 0.20, 0.12, 0.4);
+        playTone(1400, now + 0.40, 0.20, 0.45);
+    });
+}
 
-                    // Bunyi ERROR parkir: beep rendah cepat 3x (pola berbeda dari sukses & QR)
-                    function playParkirErrorSound() {
-                        withReadyAudioContext(function (_ctx, now) {
-                            playTone(220, now, 0.10, 0.4);
-                            playTone(220, now + 0.15, 0.10, 0.4);
-                            playTone(180, now + 0.30, 0.18, 0.45);
-                        });
-                    }
+// Bunyi ERROR parkir: beep rendah cepat 3x (pola berbeda dari sukses & QR)
+function playParkirErrorSound() {
+    withReadyAudioContext(function (_ctx, now) {
+        playTone(220, now, 0.10, 0.4);
+        playTone(220, now + 0.15, 0.10, 0.4);
+        playTone(180, now + 0.30, 0.18, 0.45);
+    });
+}
 
-                    // Render kartu karcis digital
-                    function renderKarcis(ticket) {
-                        const card = document.getElementById('karcis-card');
-                        if (!card) return;
-                        card.classList.remove('hidden');
+// Render kartu karcis digital
+function renderKarcis(ticket) {
+    const card = document.getElementById('karcis-card');
+    if (!card) return;
+    card.classList.remove('hidden');
 
-                        const isOut = ticket.status === 'SUDAH KELUAR';
-                        const badge = isOut
-                            ? '<span class="px-3 py-1 rounded-full text-xs font-bold bg-gray-200 text-gray-700">⚪ SUDAH KELUAR</span>'
-                            : '<span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800">SEDANG PARKIR</span>';
+    const isOut = ticket.status === 'SUDAH KELUAR';
+    const badge = isOut
+        ? '<span class="px-3 py-1 rounded-full text-xs font-bold bg-gray-200 text-gray-700">⚪ SUDAH KELUAR</span>'
+        : '<span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800">SEDANG PARKIR</span>';
 
-                        const tampil = function (d) {
-                            if (!d) return '-';
-                            const dt = new Date(d);
-                            return isNaN(dt.getTime()) ? '-' : dt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-                        };
+    const tampil = function (d) {
+        if (!d) return '-';
+        const dt = new Date(d);
+        return isNaN(dt.getTime()) ? '-' : dt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    };
 
-                        card.innerHTML =
-                            '<div class="bg-white border-2 ' +
-                            (isOut ? 'border-gray-300' : 'border-navy-400') +
-                            ' rounded-xl p-5 animate-fade-in">' +
-                            '<div class="flex items-center justify-between mb-4">' +
-                            '<div>' +
-                            '<p class="text-xs uppercase tracking-widest text-gray-400">Karcis Parkir Digital</p>' +
-                            '<p class="text-lg font-bold text-gray-800">MUPA PARKING</p>' +
-                            '</div>' +
-                            badge +
-                            '</div>' +
-                            '<div class="space-y-2 text-sm">' +
-                            '<div class="flex justify-between border-b border-gray-100 pb-1">' +
-                            '<span class="text-gray-500">Ticket ID</span>' +
-                            '<span class="font-mono font-bold text-gray-800">' + ticket.id + '</span>' +
-                            '</div>' +
-                            '<div class="flex justify-between border-b border-gray-100 pb-1">' +
-                            '<span class="text-gray-500">Plat Nomor</span>' +
-                            '<span class="font-bold text-gray-800">' + ticket.plat + '</span>' +
-                            '</div>' +
-                            '<div class="flex justify-between border-b border-gray-100 pb-1">' +
-                            '<span class="text-gray-500">Pemilik</span>' +
-                            '<span class="font-semibold text-gray-800">' + ticket.studentNama + '</span>' +
-                            '</div>' +
-                            '<div class="flex justify-between border-b border-gray-100 pb-1">' +
-                            '<span class="text-gray-500">Waktu Masuk</span>' +
-                            '<span class="font-semibold text-gray-800">' + tampil(ticket.waktuMasuk) + '</span>' +
-                            '</div>' +
-                            (ticket.waktuKeluar
-                                ? '<div class="flex justify-between border-b border-gray-100 pb-1">' +
-                                '<span class="text-gray-500">Waktu Keluar</span>' +
-                                '<span class="font-semibold text-gray-800">' + tampil(ticket.waktuKeluar) + '</span>' +
-                                '</div>' : '') +
-                            '<div class="flex justify-between border-b border-gray-100 pb-1">' +
-                            '<span class="text-gray-500">Durasi</span>' +
-                            '<span class="font-semibold text-gray-800">' +
-                            ParkingTicketStore.getDurasiText(ticket.waktuMasuk, ticket.waktuKeluar) +
-                            '</span>' +
-                            '</div>' +
-                            '<div class="flex justify-between">' +
-                            '<span class="text-gray-500">Status</span>' +
-                            '<span class="font-semibold text-gray-800">' + ticket.status + '</span>' +
-                            '</div>' +
-                            '</div>' +
-                            '</div>';
-                    }
+    card.innerHTML =
+        '<div class="bg-white border-2 ' +
+        (isOut ? 'border-gray-300' : 'border-navy-400') +
+        ' rounded-xl p-5 animate-fade-in">' +
+        '<div class="flex items-center justify-between mb-4">' +
+        '<div>' +
+        '<p class="text-xs uppercase tracking-widest text-gray-400">Karcis Parkir Digital</p>' +
+        '<p class="text-lg font-bold text-gray-800">MUPA PARKING</p>' +
+        '</div>' +
+        badge +
+        '</div>' +
+        '<div class="space-y-2 text-sm">' +
+        '<div class="flex justify-between border-b border-gray-100 pb-1">' +
+        '<span class="text-gray-500">Ticket ID</span>' +
+        '<span class="font-mono font-bold text-gray-800">' + ticket.id + '</span>' +
+        '</div>' +
+        '<div class="flex justify-between border-b border-gray-100 pb-1">' +
+        '<span class="text-gray-500">Plat Nomor</span>' +
+        '<span class="font-bold text-gray-800">' + ticket.plat + '</span>' +
+        '</div>' +
+        '<div class="flex justify-between border-b border-gray-100 pb-1">' +
+        '<span class="text-gray-500">Pemilik</span>' +
+        '<span class="font-semibold text-gray-800">' + ticket.studentNama + '</span>' +
+        '</div>' +
+        '<div class="flex justify-between border-b border-gray-100 pb-1">' +
+        '<span class="text-gray-500">Waktu Masuk</span>' +
+        '<span class="font-semibold text-gray-800">' + tampil(ticket.waktuMasuk) + '</span>' +
+        '</div>' +
+        (ticket.waktuKeluar
+            ? '<div class="flex justify-between border-b border-gray-100 pb-1">' +
+            '<span class="text-gray-500">Waktu Keluar</span>' +
+            '<span class="font-semibold text-gray-800">' + tampil(ticket.waktuKeluar) + '</span>' +
+            '</div>' : '') +
+        '<div class="flex justify-between border-b border-gray-100 pb-1">' +
+        '<span class="text-gray-500">Durasi</span>' +
+        '<span class="font-semibold text-gray-800">' +
+        ParkingTicketStore.getDurasiText(ticket.waktuMasuk, ticket.waktuKeluar) +
+        '</span>' +
+        '</div>' +
+        '<div class="flex justify-between">' +
+        '<span class="text-gray-500">Status</span>' +
+        '<span class="font-semibold text-gray-800">' + ticket.status + '</span>' +
+        '</div>' +
+        '</div>' +
+        '</div>';
+}
 
-                    // KENDARAAN MASUK
-                    function parkirMasuk() {
-                        const platInput = document.getElementById('parkir-plat');
-                        const plat = platInput ? platInput.value.trim() : '';
+// KENDARAAN MASUK
+function parkirMasuk() {
+    const platInput = document.getElementById('parkir-plat');
+    const plat = platInput ? platInput.value.trim() : '';
 
-                        if (!plat) {
-                            playParkirErrorSound();
-                            if (window.UI && typeof window.UI.toast === 'function') window.UI.toast('Plat nomor wajib diisi.', 'warning');
-                            return;
-                        }
+    if (!plat) {
+        playParkirErrorSound();
+        if (window.UI && typeof window.UI.toast === 'function') window.UI.toast('Plat nomor wajib diisi.', 'warning');
+        return;
+    }
 
-                        const result = ParkingTicketStore.createTicket({
-                            studentId: siswaUser.id,
-                            nama: siswaUser.nama,
-                            nis: siswaUser.nis || '-',
-                            plat: plat
-                        });
+    const result = ParkingTicketStore.createTicket({
+        studentId: siswaUser.id,
+        nama: siswaUser.nama,
+        nis: siswaUser.nis || '-',
+        plat: plat
+    });
 
-                        if (!result.success) {
-                            // Kendaraan sudah terdaftar parkir / plat tidak valid
-                            playParkirErrorSound();
-                            if (window.UI && typeof window.UI.toast === 'function') window.UI.toast('❌ ' + result.error, 'error');
-                            return;
-                        }
+    if (!result.success) {
+        // Kendaraan sudah terdaftar parkir / plat tidak valid
+        playParkirErrorSound();
+        if (window.UI && typeof window.UI.toast === 'function') window.UI.toast('❌ ' + result.error, 'error');
+        return;
+    }
 
-                        if (platInput) platInput.value = '';
-                        ActivityLog.log('parkir_masuk', 'Karcis ' + result.ticket.id + ' (' + result.ticket.plat + ')', siswaUser.nama);
-                        renderKarcis(result.ticket);
-                        playEntrySound(); // audio hanya feedback; kegagalan tidak mempengaruhi proses
-                        if (window.UI && typeof window.UI.toast === 'function') window.UI.toast('✅ Kendaraan masuk. Karcis dibuat: ' + result.ticket.id, 'success');
-                    }
+    if (platInput) platInput.value = '';
+    ActivityLog.log('parkir_masuk', 'Karcis ' + result.ticket.id + ' (' + result.ticket.plat + ')', siswaUser.nama);
+    renderKarcis(result.ticket);
+    playEntrySound(); // audio hanya feedback; kegagalan tidak mempengaruhi proses
+    if (window.UI && typeof window.UI.toast === 'function') window.UI.toast('✅ Kendaraan masuk. Karcis dibuat: ' + result.ticket.id, 'success');
+}
 
-                    // KENDARAAN KELUAR
-                    function karcisKeluar() {
-                        const active = ParkingTicketStore.getActiveTicketByStudent(siswaUser.id);
+// KENDARAAN KELUAR
+function karcisKeluar() {
+    const active = ParkingTicketStore.getActiveTicketByStudent(siswaUser.id);
 
-                        // Tidak ada kendaraan yang sedang parkir
-                        if (!active) {
-                            playParkirErrorSound();
-                            if (window.UI && typeof window.UI.toast === 'function') window.UI.toast('❌ Tidak ada kendaraan yang sedang parkir.', 'error');
-                            return;
-                        }
+    // Tidak ada kendaraan yang sedang parkir
+    if (!active) {
+        playParkirErrorSound();
+        if (window.UI && typeof window.UI.toast === 'function') window.UI.toast('❌ Tidak ada kendaraan yang sedang parkir.', 'error');
+        return;
+    }
 
-                        const result = ParkingTicketStore.processExit(active.id, siswaUser.id);
+    const result = ParkingTicketStore.processExit(active.id, siswaUser.id);
 
-                        if (!result.success) {
-                            // Jangan ubah status / catat waktu keluar / hapus ticket
-                            playParkirErrorSound();
-                            if (window.UI && typeof window.UI.toast === 'function') window.UI.toast('❌ ' + result.error, 'error');
-                            return;
-                        }
+    if (!result.success) {
+        // Jangan ubah status / catat waktu keluar / hapus ticket
+        playParkirErrorSound();
+        if (window.UI && typeof window.UI.toast === 'function') window.UI.toast('❌ ' + result.error, 'error');
+        return;
+    }
 
-                        // Berhasil: karcis diperbarui ke SUDAH KELUAR + durasi tercatat
-                        ActivityLog.log('parkir_keluar', 'Kendaraan keluar, karcis ' + result.ticket.id, siswaUser.nama);
-                        renderKarcis(result.ticket);
-                        playExitSuccessSound();
-                        if (window.UI && typeof window.UI.toast === 'function') window.UI.toast('✅ Kendaraan berhasil keluar.', 'success');
-                    }
+    // Berhasil: karcis diperbarui ke SUDAH KELUAR + durasi tercatat
+    ActivityLog.log('parkir_keluar', 'Kendaraan keluar, karcis ' + result.ticket.id, siswaUser.nama);
+    renderKarcis(result.ticket);
+    playExitSuccessSound();
+    if (window.UI && typeof window.UI.toast === 'function') window.UI.toast('✅ Kendaraan berhasil keluar.', 'success');
+}
 
 
 
@@ -2268,13 +3129,14 @@ async function updateSiswaStats() {
         const raw = await AttendanceStore.getRecords();
         const semua = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.data) ? raw.data : []);
         const norm = function (s) { return String(s || 'hadir').toLowerCase(); };
+        const approvedFullDayIzin = getDeduplicatedApprovedFullDayIzin(semua).length;
         const hadir = semua.filter(function (r) { return norm(r.status) === 'hadir'; }).length;
-        const izin = semua.filter(function (r) { return norm(r.status) === 'izin'; }).length;
+        const izin = semua.filter(function (r) { return norm(r.status) === 'izin'; }).length + approvedFullDayIzin;
         const sakit = semua.filter(function (r) { return norm(r.status) === 'sakit'; }).length;
         const alpa = semua.filter(function (r) { const s = norm(r.status); return s === 'alpa' || s === 'tidak hadir'; }).length;
         const terlambat = semua.filter(function (r) { return norm(r.status) === 'terlambat'; }).length;
         const set = function (id, v) { const el = document.getElementById(id); if (el) el.textContent = v; };
-        
+
         set('stat-total', hadir || semua.length);
         set('sw-total-izin', izin);
         set('sw-total-sakit', sakit);
@@ -2366,15 +3228,57 @@ function initSidebar() {
 
     navItems.forEach(item => {
         item.addEventListener('click', function () {
+            if (window.innerWidth < 1024) return;
             navItems.forEach(n => {
                 n.classList.remove('bg-white/15', 'text-white', 'shadow-sm');
                 n.classList.add('text-navy-100');
             });
             this.classList.add('bg-white/15', 'text-white', 'shadow-sm');
             this.classList.remove('text-navy-100');
-            if (window.innerWidth < 1024) close();
         });
     });
+
+    function applySiswaMobileView(viewKey) {
+        const viewMap = {
+            'beranda': 'siswa-ringkasan-cards',
+            'area-presensi': 'area-presensi',
+            'section-riwayat': 'section-riwayat',
+            'section-pengajuan-izin': 'section-pengajuan-izin',
+            'section-parkir': 'section-parkir',
+            'panel-pengumuman': 'panel-pengumuman'
+        };
+        const targetId = viewMap[viewKey] || 'siswa-ringkasan-cards';
+        Object.keys(viewMap).forEach(k => {
+            const el = document.getElementById(viewMap[k]);
+            if (el) el.classList.toggle('mupa-mobile-view-hidden', viewMap[k] !== targetId);
+        });
+
+        if (targetId === 'section-parkir') {
+            setTimeout(() => {
+                try {
+                    if (gmap && window.google && window.google.maps && window.google.maps.event) {
+                        window.google.maps.event.trigger(gmap, 'resize');
+                        if (typeof syncSchoolMarkerAndCircle === 'function' && typeof getSchoolLocation === 'function') {
+                            syncSchoolMarkerAndCircle(getSchoolLocation());
+                        }
+                    }
+                } catch (e) { /* abaikan */ }
+            }, 60);
+        }
+    }
+
+    if (window.Layout && typeof window.Layout.initBottomNav === 'function') {
+        window.Layout.initBottomNav({
+            sidebarNavSelector: '#sidebar-siswa nav',
+            sidebarSelector: '#sidebar-siswa',
+            overlaySelector: '#sidebar-overlay',
+            scrollContainerSelector: 'body[data-page="siswa"] .min-h-0.overflow-y-auto',
+            defaultKey: 'beranda',
+            activeClasses: ['bg-white/15', 'text-white', 'shadow-sm'],
+            inactiveClasses: ['text-navy-100'],
+            onApplyView: applySiswaMobileView
+        });
+    }
 
     const sbLogout = document.getElementById('sidebar-logout-btn');
     if (sbLogout) {
@@ -2390,23 +3294,4 @@ function initSidebar() {
             }
         });
     }
-}
-
-// ===== LOGOUT SISWA ====
-function initLogout() {
-    const btnLogout = document.getElementById('btn-logout-siswa');
-    if (!btnLogout) return;
-
-    btnLogout.addEventListener('click', async function () {
-        const konfirmasi = confirm('Yakin ingin logout dari absensi?');
-        if (!konfirmasi) return;
-
-        try {
-            await Auth.logout();
-            window.location.href = '/';
-        } catch (e) {
-            console.error('Gagal logout:', e);
-            if (window.UI && typeof window.UI.toast === 'function') window.UI.toast('Gagal logout. Silakan coba lagi.', 'error');
-        }
-    });
 }

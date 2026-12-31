@@ -17,6 +17,8 @@
       { href: '/dashboard-admin.html#kelas', label: 'Data Kelas', icon: 'grid', key: 'kelas' },
       { href: '/dashboard-admin.html#mapel', label: 'Mata Pelajaran', icon: 'book', key: 'mapel' },
       { href: '/dashboard-admin.html#informasi', label: 'Informasi Sekolah', icon: 'bell', key: 'informasi' },
+      { href: '/dashboard-admin.html#izin', label: 'Data Izin', icon: 'clipboard', key: 'izin' },
+      { href: '/dashboard-admin.html#pengaturan', label: 'Pengaturan Sekolah', icon: 'cog', key: 'pengaturan' },
       { href: '/dashboard-admin.html#rekap', label: 'Rekap Presensi', icon: 'chart', key: 'rekap' }
     ],
     guru: [
@@ -43,6 +45,8 @@
     qr: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h.01M4 20h4a1 1 0 001-1v-4a1 1 0 00-1-1H4a1 1 0 00-1 1v4a1 1 0 001 1zM4 8h4a1 1 0 001-1V4a1 1 0 00-1-1H4a1 1 0 00-1 1v3a1 1 0 001 1zM14 8h6M14 4h2M20 4h.01"/>',
     clock: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>',
     bell: '<path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>',
+    cog: '<path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>',
+    clipboard: '<path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>',
     car: '<path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h2m0 0a2 2 0 104 0m0 0h2m0 0a2 2 0 104 0m0 0h2a1 1 0 001-1v-3.65a1 1 0 00-.22-.62l-3-3.73a1 1 0 00-.78-.37H13z"/>'
   };
 
@@ -83,9 +87,10 @@
     var html =
       '<div class="min-h-screen flex bg-slate-100">' +
       '<aside id="sidebar" class="mupa-sidebar mupa-no-print fixed lg:static inset-y-0 left-0 z-40 w-64 bg-navy-800 text-white flex flex-col -translate-x-full lg:translate-x-0">' +
+      '<div class="mupa-sidebar-bg" aria-hidden="true"><div class="mupa-sidebar-bg-img"></div><div class="mupa-sidebar-bg-overlay"></div></div>' +
       '<div class="p-5 flex items-center gap-3 border-b border-white/10">' +
-      '<img src="/assets/logo1.png" alt="Logo Absensi360" class="w-10 h-10 rounded-lg bg-white/10 p-1 object-contain shrink-0" style="object-fit: contain;">' +
-      '<div><p class="font-bold text-sm leading-tight">Presensi MUPA</p><p class="text-navy-300 text-xs">' + window.MUPA.schoolName + '</p></div>' +
+      '<img id="school-brand-logo" src="/assets/logo1.png" alt="Logo Absensi360" class="w-10 h-10 rounded-lg bg-white/10 p-1 object-contain shrink-0" style="object-fit: contain;">' +
+      '<div class="min-w-0 flex-1"><p class="font-bold text-sm leading-tight">Presensi MUPA</p><p id="school-brand-name" class="text-navy-300 text-xs truncate">' + window.UI.esc(window.MUPA.schoolName) + '</p></div>' +
       '</div>' +
       '<div class="p-4 mx-3 my-3 rounded-xl bg-white/5 border border-white/10">' +
       '<div class="flex items-center gap-3">' +
@@ -113,27 +118,51 @@
       '</aside>' +
       '<div id="sidebar-overlay" class="mupa-no-print fixed inset-0 z-30 bg-slate-900/40 hidden lg:hidden"></div>' +
       '<div class="flex-1 flex flex-col min-w-0 min-h-0 overflow-y-auto">' +
-      '<header class="mupa-no-print bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center gap-3">' +
-      '<button id="sidebar-toggle" class="lg:hidden p-2 -ml-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Menu">' +
-      '<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg></button>' +
-      '<div class="min-w-0">' +
-      '<p class="font-semibold text-slate-800 truncate">' + window.UI.esc(document.body.getAttribute('data-title') || 'Dashboard') + '</p>' +
-      '<p class="text-xs text-slate-500">' + roleLabel + '</p>' +
-      '</div>' +
-      '<div class="ml-auto flex items-center gap-3">' +
-      '<div class="text-right hidden sm:block">' +
-      '<p class="text-sm font-semibold text-slate-800 leading-tight">' + window.UI.esc(user.nama || '') + '</p>' +
-      '<p class="text-xs text-slate-500">' + window.UI.esc(user.nis || user.kelas || '') + '</p>' +
-      '</div>' +
-      '<span id="user-avatar">' + window.UI.avatarImg(user, 40) + '</span>' +
-      '</div>' +
-      '</header>' +
+      (role === 'admin'
+        ? '<header id="admin-header" class="mupa-no-print header-admin border-b border-navy-700/30 shadow-md px-4 sm:px-6 py-3 flex items-center gap-3" style="background-color: #1E3A5F; background-image: linear-gradient(135deg, #1E3A5F 0%, #172F4D 100%); color: #FFFFFF;">' +
+        '<button id="sidebar-toggle" class="lg:hidden p-2 -ml-2 rounded-lg text-white/80 hover:bg-white/10" aria-label="Menu">' +
+        '<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg></button>' +
+        '<div class="min-w-0">' +
+        '<p class="font-semibold text-white truncate">' + window.UI.esc(document.body.getAttribute('data-title') || 'Dashboard') + '</p>' +
+        '<p class="text-xs text-navy-200">' + roleLabel + '</p>' +
+        '</div>' +
+        '<div class="ml-auto flex items-center gap-2.5 sm:gap-3">' +
+        '<div class="text-right hidden sm:block">' +
+        '<p class="text-sm font-semibold text-white leading-tight">' + window.UI.esc(user.nama || '') + '</p>' +
+        '<p class="text-xs text-navy-200">' + window.UI.esc(user.nis || user.kelas || '') + '</p>' +
+        '</div>' +
+        (window.MUPATheme && typeof window.MUPATheme.buttonHtml === 'function' ? window.MUPATheme.buttonHtml({ id: 'theme-toggle-btn' }) : '') +
+        '<span id="user-avatar" class="inline-flex rounded-full ring-2 ring-white/25 shrink-0">' + window.UI.avatarImg(user, 40) + '</span>' +
+        '</div>' +
+        '</header>'
+        : '<header class="mupa-no-print bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center gap-3">' +
+        '<button id="sidebar-toggle" class="lg:hidden p-2 -ml-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Menu">' +
+        '<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg></button>' +
+        '<div class="min-w-0">' +
+        '<p class="font-semibold text-slate-800 truncate">' + window.UI.esc(document.body.getAttribute('data-title') || 'Dashboard') + '</p>' +
+        '<p class="text-xs text-slate-500">' + roleLabel + '</p>' +
+        '</div>' +
+        '<div class="ml-auto flex items-center gap-2.5 sm:gap-3">' +
+        '<div class="text-right hidden sm:block">' +
+        '<p class="text-sm font-semibold text-slate-800 leading-tight">' + window.UI.esc(user.nama || '') + '</p>' +
+        '<p class="text-xs text-slate-500">' + window.UI.esc(user.nis || user.kelas || '') + '</p>' +
+        '</div>' +
+        (window.MUPATheme && typeof window.MUPATheme.buttonHtml === 'function' ? window.MUPATheme.buttonHtml({ id: 'theme-toggle-btn', variant: 'surface' }) : '') +
+        '<span id="user-avatar">' + window.UI.avatarImg(user, 40) + '</span>' +
+        '</div>' +
+        '</header>') +
       '<main id="page-content" class="flex-1 p-4 sm:p-6 space-y-6"></main>' +
       '<div id="toast-container" class="fixed top-4 right-4 z-[9999] space-y-2"></div>' +
       '</div>' +
       '</div>';
 
     document.body.innerHTML = html;
+    if (window.MUPATheme && typeof window.MUPATheme.syncButtons === 'function') {
+      window.MUPATheme.syncButtons();
+    }
+    if (window.DB && typeof window.DB.getCachedSettings === 'function') {
+      applySchoolBranding(window.DB.getCachedSettings());
+    }
     initSidebarProfileAvatar({
       elementId: 'admin-sidebar-avatar',
       getUser: function () { return user; }
@@ -161,6 +190,17 @@
         if (sb) sb.classList.add('-translate-x-full');
         if (ov) ov.classList.add('hidden');
       }
+    });
+
+    initBottomNav({
+      sidebarNavSelector: '#sidebar nav',
+      sidebarSelector: '#sidebar',
+      overlaySelector: '#sidebar-overlay',
+      activeClasses: ['bg-navy-600', 'text-white'],
+      inactiveClasses: ['text-navy-100', 'hover:bg-white/10'],
+      defaultKey: 'ringkasan',
+      clearHashForDefault: true,
+      isAdminShell: true
     });
   }
 
@@ -489,12 +529,646 @@
     return el;
   }
 
+  // ---------- Identitas Sekolah & Google Maps Loader Bersama ----------
+  var DEFAULT_SCHOOL_LOGO = '/assets/logo1.png';
+  var gmapsLoaderPromise = null;
+  var schoolSyncBound = false;
+
+  function applySchoolBranding(settings) {
+    var s = settings || {};
+    var defName = (window.MUPA && window.MUPA.schoolName) || 'SMKS Muhammadiyah Pakem';
+    var nextName = (s.nama_sekolah && String(s.nama_sekolah).trim()) || defName;
+    var nextLogo = (s.logo_url && String(s.logo_url).trim()) || DEFAULT_SCHOOL_LOGO;
+
+    if (window.MUPA) {
+      window.MUPA.schoolName = nextName;
+      window.MUPA.school = window.MUPA.school || {};
+      if (isFinite(Number(s.school_lat))) window.MUPA.school.lat = Number(s.school_lat);
+      if (isFinite(Number(s.school_lng))) window.MUPA.school.lng = Number(s.school_lng);
+      if (Number(s.parking_radius_m) >= 10) window.MUPA.school.radiusM = Number(s.parking_radius_m);
+      window.MUPA.school.logoUrl = s.logo_url || null;
+    }
+
+    var nameEls = document.querySelectorAll('#school-brand-name, [data-school-name]');
+    Array.prototype.forEach.call(nameEls, function (el) {
+      el.textContent = nextName;
+    });
+
+    var logoEls = document.querySelectorAll('#school-brand-logo, [data-school-logo]');
+    Array.prototype.forEach.call(logoEls, function (img) {
+      img.onerror = function () {
+        img.onerror = null;
+        if (img.getAttribute('src') !== DEFAULT_SCHOOL_LOGO) img.src = DEFAULT_SCHOOL_LOGO;
+      };
+      img.alt = 'Logo ' + nextName;
+      img.src = nextLogo;
+    });
+  }
+
+  async function syncSchoolBrandingFromDb(onUpdated) {
+    if (window.DB && typeof window.DB.getCachedSettings === 'function') {
+      var cached = window.DB.getCachedSettings();
+      applySchoolBranding(cached);
+    }
+
+    var runFetch = async function () {
+      if (!window.DB || typeof window.DB.getSettings !== 'function') return null;
+      try {
+        var fresh = await window.DB.getSettings();
+        if (fresh) {
+          applySchoolBranding(fresh);
+          if (typeof onUpdated === 'function') onUpdated(fresh);
+        }
+        return fresh;
+      } catch (e) {
+        return null;
+      }
+    };
+
+    if (!schoolSyncBound) {
+      schoolSyncBound = true;
+      try {
+        if (typeof BroadcastChannel === 'function') {
+          var ch = new BroadcastChannel('mupa-school-settings');
+          ch.addEventListener('message', function (ev) {
+            if (ev && ev.data && ev.data.type === 'school-settings-updated') {
+              runFetch();
+            }
+          });
+        }
+      } catch (e) { /* abaikan BroadcastChannel */ }
+
+      if (window.DB && typeof window.DB.subscribeSettings === 'function') {
+        window.DB.subscribeSettings(function () { runFetch(); });
+      }
+    }
+
+    return runFetch();
+  }
+
+  function processSchoolLogoFile(file) {
+    return new Promise(function (resolve, reject) {
+      try {
+        window.DB.validateSchoolLogoFile(file);
+      } catch (err) {
+        return reject(err);
+      }
+      var reader = new FileReader();
+      reader.onerror = function () {
+        reject(new Error('Gagal membaca file gambar logo.'));
+      };
+      reader.onload = function (ev) {
+        var img = new Image();
+        img.onerror = function () {
+          reject(new Error('File bukan gambar JPG, JPEG, atau PNG yang valid.'));
+        };
+        img.onload = function () {
+          try {
+            var MAX_DATA_BYTES = 45 * 1024;
+            var w = img.naturalWidth || img.width || 256;
+            var h = img.naturalHeight || img.height || 256;
+            var isPng = String(file.type || '').toLowerCase() === 'image/png' || /\.png$/i.test(String(file.name || ''));
+
+            function renderLogo(maxSide, mime, quality) {
+              var scale = Math.min(1, maxSide / Math.max(w, h));
+              var tw = Math.max(1, Math.round(w * scale));
+              var th = Math.max(1, Math.round(h * scale));
+              var c = document.createElement('canvas');
+              c.width = tw;
+              c.height = th;
+              var cx = c.getContext('2d');
+              if (!cx) throw new Error('Browser tidak mendukung pemrosesan gambar.');
+              if (mime !== 'image/png') {
+                cx.fillStyle = '#FFFFFF';
+                cx.fillRect(0, 0, tw, th);
+              } else {
+                cx.clearRect(0, 0, tw, th);
+              }
+              cx.drawImage(img, 0, 0, tw, th);
+              var url = mime === 'image/png' ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', quality);
+              var idx = url.indexOf(',');
+              var rawBytes = idx !== -1 ? Math.ceil((url.length - idx - 1) * 3 / 4) : url.length;
+              return { dataUrl: url, bytes: rawBytes };
+            }
+
+            var best = null;
+            var candidates = isPng
+              ? [
+                [256, 'image/png', 1], [192, 'image/png', 1], [160, 'image/png', 1],
+                [256, 'image/jpeg', 0.85], [256, 'image/jpeg', 0.72], [192, 'image/jpeg', 0.70]
+              ]
+              : [
+                [256, 'image/jpeg', 0.85], [256, 'image/jpeg', 0.75], [256, 'image/jpeg', 0.65],
+                [192, 'image/jpeg', 0.70], [160, 'image/jpeg', 0.60]
+              ];
+
+            for (var i = 0; i < candidates.length; i++) {
+              var cand = renderLogo(candidates[i][0], candidates[i][1], candidates[i][2]);
+              if (!best || cand.bytes < best.bytes) best = cand;
+              if (cand.bytes <= MAX_DATA_BYTES) {
+                best = cand;
+                break;
+              }
+            }
+            resolve({ dataUrl: best.dataUrl, bytes: best.bytes, file: file });
+          } catch (procErr) {
+            reject(procErr);
+          }
+        };
+        img.src = ev.target && ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function installGmapsAuthHook() {
+    if (window.__mupaGmapsAuthHooked) return;
+    window.__mupaGmapsAuthHooked = true;
+    var prev = typeof window.gm_authFailure === 'function' ? window.gm_authFailure : null;
+    window.gm_authFailure = function () {
+      window.__mupaGmapsAuthFailed = true;
+      gmapsLoaderPromise = null;
+      if (prev) {
+        try { prev(); } catch (e) { /* abaikan */ }
+      }
+      if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+        window.dispatchEvent(new CustomEvent('mupa:gmaps-auth-failure'));
+      }
+    };
+  }
+
+  function loadGoogleMapsApi() {
+    var apiKey = (window.MUPA && window.MUPA.googleMapsApiKey) || '';
+    if (!apiKey) return Promise.reject(new Error('NO_KEY'));
+    if (window.__mupaGmapsAuthFailed) return Promise.reject(new Error('AUTH_FAILED'));
+    installGmapsAuthHook();
+
+    if (window.google && window.google.maps && typeof window.google.maps.Map === 'function') {
+      return Promise.resolve(window.google.maps);
+    }
+    if (gmapsLoaderPromise) return gmapsLoaderPromise;
+
+    gmapsLoaderPromise = new Promise(function (resolve, reject) {
+      var settled = false;
+      function finishOk() {
+        if (settled) return;
+        settled = true;
+        resolve(window.google.maps);
+      }
+      function finishErr(code) {
+        if (settled) return;
+        settled = true;
+        gmapsLoaderPromise = null;
+        reject(new Error(code));
+      }
+
+      var timer = setTimeout(function () { finishErr('TIMEOUT'); }, 12000);
+      var onAuthFail = function () {
+        clearTimeout(timer);
+        finishErr('AUTH_FAILED');
+      };
+      if (typeof window.addEventListener === 'function') {
+        window.addEventListener('mupa:gmaps-auth-failure', onAuthFail, { once: true });
+      }
+
+      window.__mupaGmapsReady = async function () {
+        try {
+          if (window.google && window.google.maps && typeof window.google.maps.Map !== 'function' && typeof window.google.maps.importLibrary === 'function') {
+            await window.google.maps.importLibrary('maps');
+          }
+          clearTimeout(timer);
+          if (window.__mupaGmapsAuthFailed) return finishErr('AUTH_FAILED');
+          if (window.google && window.google.maps && typeof window.google.maps.Map === 'function') {
+            return finishOk();
+          }
+          return finishErr('MAP_CLASS_MISSING');
+        } catch (err) {
+          clearTimeout(timer);
+          return finishErr('IMPORT_FAILED');
+        }
+      };
+
+      if (window.google && window.google.maps) {
+        window.__mupaGmapsReady();
+        return;
+      }
+
+      var existing = document.getElementById('mupa-google-maps-sdk');
+      if (existing) existing.remove();
+      var s = document.createElement('script');
+      s.id = 'mupa-google-maps-sdk';
+      s.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(apiKey) + '&callback=__mupaGmapsReady&loading=async';
+      s.async = true;
+      s.defer = true;
+      s.onerror = function () {
+        clearTimeout(timer);
+        finishErr('LOAD_FAIL');
+      };
+      document.head.appendChild(s);
+    });
+
+    return gmapsLoaderPromise;
+  }
+
+  function processIzinBuktiFile(file) {
+    return new Promise(function (resolve, reject) {
+      try {
+        window.DB.validateProfilePhotoFile(file);
+      } catch (err) {
+        return reject(err);
+      }
+      var reader = new FileReader();
+      reader.onerror = function () { reject(new Error('Gagal membaca file bukti pendukung.')); };
+      reader.onload = function (ev) {
+        var img = new Image();
+        img.onerror = function () { reject(new Error('File bukti harus berupa gambar JPG, JPEG, atau PNG yang valid.')); };
+        img.onload = function () {
+          try {
+            var MAX_DATA_LEN = 400000;
+            var w = img.naturalWidth || img.width || 800;
+            var h = img.naturalHeight || img.height || 800;
+            var sides = [960, 720, 540];
+            var quals = [0.78, 0.65, 0.52];
+            var bestUrl = null;
+            for (var s = 0; s < sides.length; s++) {
+              var scale = Math.min(1, sides[s] / Math.max(w, h));
+              var tw = Math.max(1, Math.round(w * scale));
+              var th = Math.max(1, Math.round(h * scale));
+              var c = document.createElement('canvas');
+              c.width = tw;
+              c.height = th;
+              var cx = c.getContext('2d');
+              if (!cx) throw new Error('Browser tidak mendukung pemrosesan gambar.');
+              cx.fillStyle = '#FFFFFF';
+              cx.fillRect(0, 0, tw, th);
+              cx.drawImage(img, 0, 0, tw, th);
+              for (var q = 0; q < quals.length; q++) {
+                var url = c.toDataURL('image/jpeg', quals[q]);
+                bestUrl = url;
+                if (url.length <= MAX_DATA_LEN) {
+                  return resolve({ dataUrl: url, bytes: url.length, file: file });
+                }
+              }
+            }
+            if (!bestUrl || bestUrl.length > 440000) {
+              return reject(new Error('Ukuran bukti gambar masih terlalu besar setelah kompresi.'));
+            }
+            resolve({ dataUrl: bestUrl, bytes: bestUrl.length, file: file });
+          } catch (procErr) {
+            reject(procErr);
+          }
+        };
+        img.src = ev.target && ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  var BOTTOM_NAV_SHORT_LABELS = {
+    'Manajemen Pengguna': 'Pengguna',
+    'Master Data Jurusan': 'Jurusan',
+    'Mata Pelajaran': 'Mapel',
+    'Informasi Sekolah': 'Informasi',
+    'Pengaturan Sekolah': 'Pengaturan',
+    'Rekap Presensi': 'Rekap',
+    'Sesi Presensi QR': 'Presensi QR',
+    'Daftar Hadir Live': 'Daftar Hadir',
+    'Riwayat Sesi': 'Riwayat',
+    'Permintaan Izin Pelajaran': 'Izin Mapel',
+    'Persetujuan Izin Sekolah': 'Wali Kelas',
+    'Informasi Izin Pelajaran': 'Info Izin',
+    'Riwayat Presensi': 'Riwayat',
+    'Riwayat Saya': 'Riwayat',
+    'Pengajuan Izin': 'Izin',
+    'Parkir & GPS': 'Parkir'
+  };
+
+  function getSidebarLinkLabel(link) {
+    if (!link) return '';
+    var spans = link.querySelectorAll('span');
+    for (var i = 0; i < spans.length; i++) {
+      var sid = spans[i].id || '';
+      if (sid.indexOf('badge') === -1 && !spans[i].classList.contains('mupa-bottom-nav-badge')) {
+        var t = (spans[i].textContent || '').replace(/\s+/g, ' ').trim();
+        if (t) return t;
+      }
+    }
+    return (link.textContent || '').replace(/\s+/g, ' ').trim();
+  }
+
+  function isSidebarLinkActive(link, activeClasses) {
+    if (!link) return false;
+    if (Array.isArray(activeClasses) && activeClasses.length > 0) {
+      return activeClasses.every(function (cls) { return link.classList.contains(cls); });
+    }
+    return link.classList.contains('bg-navy-600') || link.classList.contains('bg-white/15') || link.classList.contains('text-teal-300');
+  }
+
+  var bottomNavCtrl = null;
+
+  function getLinkViewKey(link, defaultKey) {
+    if (!link) return defaultKey || '';
+    var href = link.getAttribute('href') || '';
+    var idx = href.indexOf('#');
+    if (idx !== -1) {
+      var hashKey = href.slice(idx + 1).trim();
+      if (hashKey) return hashKey;
+    }
+    return defaultKey || '';
+  }
+
+  function scrollBottomTabHorizontally(scroller, activeBtn) {
+    if (!scroller || !activeBtn) return;
+    var left = activeBtn.offsetLeft - (scroller.clientWidth - activeBtn.offsetWidth) / 2;
+    if (left < 0) left = 0;
+    var maxLeft = scroller.scrollWidth - scroller.clientWidth;
+    if (maxLeft < 0) maxLeft = 0;
+    if (left > maxLeft) left = maxLeft;
+    if (typeof scroller.scrollTo === 'function') {
+      scroller.scrollTo({ left: left, behavior: 'smooth' });
+    } else {
+      scroller.scrollLeft = left;
+    }
+  }
+
+  function initBottomNav(opts) {
+    opts = opts || {};
+    var navEl = document.querySelector(opts.sidebarNavSelector || '');
+    if (!navEl) return null;
+
+    var existing = document.getElementById('mupa-bottom-nav');
+    if (existing) existing.remove();
+
+    var bar = document.createElement('nav');
+    bar.id = 'mupa-bottom-nav';
+    bar.className = 'mupa-bottom-nav mupa-no-print';
+    bar.setAttribute('aria-label', 'Navigasi Cepat Mobile');
+
+    var scroller = document.createElement('div');
+    scroller.className = 'mupa-bottom-nav-scroll';
+    bar.appendChild(scroller);
+    document.body.appendChild(bar);
+
+    var defaultKey = opts.defaultKey || '';
+    var lastVisibleKey = '';
+    var btnEntries = [];
+    var currentViewKey = '';
+    var viewHandler = typeof opts.onApplyView === 'function' ? opts.onApplyView : null;
+
+    function getVisibleLinks() {
+      var links = Array.prototype.slice.call(navEl.querySelectorAll('a'));
+      return links.filter(function (a) { return !a.classList.contains('hidden'); });
+    }
+
+    function findLinkByKey(key) {
+      var visible = getVisibleLinks();
+      if (!visible.length) return null;
+      var normKey = String(key || '').replace(/^#/, '');
+      for (var i = 0; i < visible.length; i++) {
+        if (getLinkViewKey(visible[i], defaultKey) === normKey) return visible[i];
+      }
+      return visible[0];
+    }
+
+    function resolveCurrentViewKey() {
+      var rawHash = (window.location.hash || '').replace(/^#/, '');
+      var target = findLinkByKey(rawHash || defaultKey);
+      return getLinkViewKey(target, defaultKey);
+    }
+
+    function applySidebarClasses(activeLink) {
+      var links = Array.prototype.slice.call(navEl.querySelectorAll('a'));
+      var actCls = Array.isArray(opts.activeClasses) ? opts.activeClasses : [];
+      var inactCls = Array.isArray(opts.inactiveClasses) ? opts.inactiveClasses : [];
+      links.forEach(function (a) {
+        var isAct = (a === activeLink);
+        if (isAct) {
+          inactCls.forEach(function (c) { a.classList.remove(c); });
+          actCls.forEach(function (c) { a.classList.add(c); });
+        } else {
+          actCls.forEach(function (c) { a.classList.remove(c); });
+          inactCls.forEach(function (c) { a.classList.add(c); });
+        }
+      });
+    }
+
+    function closeMobileDrawer() {
+      if (window.innerWidth >= 1024) return;
+      var sb = opts.sidebarSelector ? document.querySelector(opts.sidebarSelector) : document.getElementById('sidebar');
+      var ov = opts.overlaySelector ? document.querySelector(opts.overlaySelector) : document.getElementById('sidebar-overlay');
+      if (sb) sb.classList.add('-translate-x-full');
+      if (ov) ov.classList.add('hidden');
+    }
+
+    function resetMobileScrollPosition() {
+      if (window.innerWidth >= 1024) return;
+      try { window.scrollTo(0, 0); } catch (e) { /* abaikan */ }
+      if (opts.scrollContainerSelector) {
+        var sc = document.querySelector(opts.scrollContainerSelector);
+        if (sc) sc.scrollTop = 0;
+      }
+    }
+
+    function buildEntriesIfNeeded() {
+      var visibleLinks = getVisibleLinks();
+      var visibleKey = visibleLinks.map(function (a) {
+        return (a.id || '') + '|' + (a.getAttribute('href') || '') + '|' + getSidebarLinkLabel(a);
+      }).join(';;');
+
+      if (visibleKey !== lastVisibleKey) {
+        lastVisibleKey = visibleKey;
+        scroller.innerHTML = '';
+        btnEntries = visibleLinks.map(function (link) {
+          var fullLabel = getSidebarLinkLabel(link);
+          var shortLabel = BOTTOM_NAV_SHORT_LABELS[fullLabel] || fullLabel;
+          var href = link.getAttribute('href') || '#';
+          var linkKey = getLinkViewKey(link, defaultKey);
+
+          var item = document.createElement('a');
+          item.href = href;
+          item.className = 'mupa-bottom-nav-item';
+          item.setAttribute('title', fullLabel);
+          item.setAttribute('aria-label', fullLabel);
+          item.setAttribute('data-view-key', linkKey);
+          if (link.id) item.setAttribute('data-target-nav', link.id);
+
+          var iconWrap = document.createElement('span');
+          iconWrap.className = 'mupa-bottom-nav-icon';
+          var origSvg = link.querySelector('svg');
+          if (origSvg) {
+            var cloned = origSvg.cloneNode(true);
+            cloned.removeAttribute('class');
+            iconWrap.appendChild(cloned);
+          }
+
+          var badgeEl = document.createElement('span');
+          badgeEl.className = 'mupa-bottom-nav-badge hidden';
+          iconWrap.appendChild(badgeEl);
+
+          var labelEl = document.createElement('span');
+          labelEl.className = 'mupa-bottom-nav-label';
+          labelEl.textContent = shortLabel;
+
+          item.appendChild(iconWrap);
+          item.appendChild(labelEl);
+
+          item.addEventListener('click', function (e) {
+            e.preventDefault();
+            activateView(linkKey, { pushHistory: true, resetScroll: true, animateTab: true });
+          });
+
+          scroller.appendChild(item);
+          return { link: link, item: item, badgeEl: badgeEl, viewKey: linkKey };
+        });
+      }
+    }
+
+    function sync(shouldScrollActive) {
+      buildEntriesIfNeeded();
+
+      var activeBtn = null;
+      btnEntries.forEach(function (entry) {
+        var active = isSidebarLinkActive(entry.link, opts.activeClasses);
+        entry.item.classList.toggle('is-active', active);
+        if (active) {
+          entry.item.setAttribute('aria-current', 'page');
+          activeBtn = entry.item;
+        } else {
+          entry.item.removeAttribute('aria-current');
+        }
+
+        var srcBadge = entry.link.querySelector('[id*="badge"]');
+        if (srcBadge) {
+          var bText = (srcBadge.textContent || '').trim();
+          var bHidden = srcBadge.classList.contains('hidden') || !bText || bText === '0';
+          entry.badgeEl.textContent = bText;
+          entry.badgeEl.classList.toggle('hidden', bHidden);
+        } else {
+          entry.badgeEl.classList.add('hidden');
+        }
+      });
+
+      if (shouldScrollActive && activeBtn) {
+        scrollBottomTabHorizontally(scroller, activeBtn);
+      }
+    }
+
+    function activateView(targetKey, activateOpts) {
+      activateOpts = activateOpts || {};
+      var targetLink = findLinkByKey(targetKey || defaultKey);
+      if (!targetLink) return;
+      var resolvedKey = getLinkViewKey(targetLink, defaultKey);
+      var changed = (resolvedKey !== currentViewKey);
+      currentViewKey = resolvedKey;
+
+      applySidebarClasses(targetLink);
+      closeMobileDrawer();
+
+      if (activateOpts.pushHistory) {
+        var useClean = Boolean(opts.clearHashForDefault && resolvedKey === defaultKey);
+        var nextHash = useClean ? '' : ('#' + resolvedKey);
+        var nextUrl = window.location.pathname + window.location.search + nextHash;
+        var currUrl = window.location.pathname + window.location.search + (window.location.hash || '');
+        if (nextUrl !== currUrl) {
+          try {
+            window.history.pushState({ mupaView: resolvedKey }, '', nextUrl);
+          } catch (e) {
+            if (nextHash) window.location.hash = nextHash;
+          }
+        }
+      }
+
+      if (typeof viewHandler === 'function') {
+        viewHandler(resolvedKey, targetLink);
+      }
+
+      sync(Boolean(activateOpts.animateTab || changed));
+
+      if (activateOpts.resetScroll && changed) {
+        resetMobileScrollPosition();
+      }
+    }
+
+    if (!navEl.__mupaNavBound) {
+      navEl.__mupaNavBound = true;
+      navEl.addEventListener('click', function (e) {
+        var link = e.target && e.target.closest ? e.target.closest('a') : null;
+        if (!link || !navEl.contains(link)) return;
+        if (window.innerWidth < 1024) {
+          e.preventDefault();
+          activateView(getLinkViewKey(link, defaultKey), { pushHistory: true, resetScroll: true, animateTab: true });
+        }
+      });
+    }
+
+    if (typeof MutationObserver === 'function') {
+      var obs = new MutationObserver(function () {
+        var beforeKey = lastVisibleKey;
+        sync(false);
+        if (beforeKey !== lastVisibleKey && window.innerWidth < 1024) {
+          activateView(resolveCurrentViewKey(), { pushHistory: false, resetScroll: false });
+        }
+      });
+      obs.observe(navEl, {
+        attributes: true,
+        attributeFilter: ['class'],
+        childList: true,
+        characterData: true,
+        subtree: true
+      });
+    }
+
+    function onHistoryNav() {
+      activateView(resolveCurrentViewKey(), { pushHistory: false, resetScroll: true, animateTab: true });
+    }
+    window.addEventListener('popstate', onHistoryNav);
+    window.addEventListener('hashchange', onHistoryNav);
+
+    var wasMobile = window.innerWidth < 1024;
+    window.addEventListener('resize', function () {
+      var isMob = window.innerWidth < 1024;
+      if (isMob && !wasMobile) {
+        activateView(resolveCurrentViewKey(), { pushHistory: false, resetScroll: false });
+      } else if (isMob && typeof viewHandler === 'function') {
+        viewHandler(currentViewKey || resolveCurrentViewKey(), findLinkByKey(currentViewKey || resolveCurrentViewKey()));
+      }
+      wasMobile = isMob;
+    });
+
+    activateView(resolveCurrentViewKey(), { pushHistory: false, resetScroll: false });
+    if (window.innerWidth < 1024 && window.location.hash) {
+      resetMobileScrollPosition();
+    }
+
+    bottomNavCtrl = {
+      sync: sync,
+      element: bar,
+      activateView: activateView,
+      refreshView: function () { activateView(resolveCurrentViewKey(), { pushHistory: false, resetScroll: false }); },
+      setViewHandler: function (fn) {
+        viewHandler = typeof fn === 'function' ? fn : null;
+        activateView(resolveCurrentViewKey(), { pushHistory: false, resetScroll: false });
+      }
+    };
+    return bottomNavCtrl;
+  }
+
   window.Layout = {
     mount: mount,
     icon: icon,
     NAV: NAV,
+    initBottomNav: initBottomNav,
+    setMobileViewHandler: function (fn) { if (bottomNavCtrl) bottomNavCtrl.setViewHandler(fn); },
+    refreshMobileView: function () { if (bottomNavCtrl) bottomNavCtrl.refreshView(); },
+    navigateMobileView: function (key) { if (bottomNavCtrl) bottomNavCtrl.activateView(key, { pushHistory: true, resetScroll: true, animateTab: true }); },
     initSidebarProfileAvatar: initSidebarProfileAvatar,
-    syncSidebarAvatar: syncSidebarAvatar
+    syncSidebarAvatar: syncSidebarAvatar,
+    applySchoolBranding: applySchoolBranding,
+    syncSchoolBrandingFromDb: syncSchoolBrandingFromDb,
+    processSchoolLogoFile: processSchoolLogoFile,
+    processIzinBuktiFile: processIzinBuktiFile,
+    loadGoogleMapsApi: loadGoogleMapsApi,
+    DEFAULT_SCHOOL_LOGO: DEFAULT_SCHOOL_LOGO
   };
 })();
 

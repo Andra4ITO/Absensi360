@@ -23,6 +23,13 @@
       theme: { extend: { colors: { navy: { 50: '#EAF1F7', 100: '#D9E5F0', 200: '#BFD3E4', 300: '#94B3D0', 400: '#5F89AF', 500: '#416F94', 600: '#315A7D', 700: '#274B69', 800: '#1E3A5F', 900: '#172F4D', 950: '#102438' } } } }
     };
   </script>
+  <script>
+    try {
+      var __t = localStorage.getItem('mupa_theme') === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', __t);
+      if (__t === 'dark') document.documentElement.classList.add('dark');
+    } catch (e) {  }
+  </script>
 </head>
 
 <body class="min-h-screen bg-navy-800 text-slate-800 antialiased">
@@ -31,39 +38,39 @@
   <div class="min-h-screen grid lg:grid-cols-2">
     <!-- Panel kiri: branding -->
     <aside
-      class="relative hidden lg:flex flex-col justify-between p-10 bg-gradient-to-br from-navy-900 via-navy-800 to-navy-700 text-white overflow-hidden">
-      <div class="absolute -top-24 -left-24 w-96 h-96 bg-navy-500/20 rounded-full blur-3xl"></div>
-      <div class="absolute -bottom-32 -right-16 w-96 h-96 bg-navy-400/10 rounded-full blur-3xl"></div>
+      class="mupa-login-hero relative flex flex-col justify-between gap-6 lg:gap-0 p-6 sm:p-8 lg:p-10 text-white overflow-hidden">
       <div class="relative">
         <div class="flex items-center gap-3">
           <img src="/assets/logo1.png" alt="Logo Absensi360"
-            class="w-12 h-12 rounded-xl bg-white/10 p-1.5 object-contain shrink-0" style="object-fit: contain;">
+            class="w-11 h-11 lg:w-12 lg:h-12 rounded-xl bg-white/10 p-1.5 object-contain shrink-0"
+            style="object-fit: contain;">
           <div>
             <p class="font-bold text-lg leading-tight">Sistem Presensi Digital</p>
-            <p class="text-navy-200 text-sm">SMKS Muhammadiyah Pakem</p>
+            <p class="text-navy-100/90 text-sm">SMKS Muhammadiyah Pakem</p>
           </div>
         </div>
       </div>
       <div class="relative max-w-md">
-        <h1 class="text-3xl font-bold leading-snug">Presensi berbasis QR, cepat &amp; terintegrasi.</h1>
-        <p class="mt-4 text-navy-100/90 leading-relaxed">Kelola kehadiran siswa, buka sesi presensi oleh guru, dan
+        <h1 class="text-2xl sm:text-3xl font-bold leading-snug">Presensi berbasis QR, cepat &amp; terintegrasi.</h1>
+        <p class="mt-3 lg:mt-4 text-sm sm:text-base text-navy-100/95 leading-relaxed">Kelola kehadiran siswa, buka sesi
+          presensi oleh guru, dan
           pantau rekap harian maupun bulanan secara real-time dalam satu aplikasi.</p>
-        <ul class="mt-6 space-y-2 text-sm text-navy-100/90">
-          <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-navy-300"></span> Sesi presensi
+        <ul class="mt-4 lg:mt-6 space-y-1.5 lg:space-y-2 text-xs sm:text-sm text-navy-100/95">
+          <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-navy-200"></span> Sesi presensi
             QR dengan batas waktu</li>
-          <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-navy-300"></span> Rekap per
+          <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-navy-200"></span> Rekap per
             kelas, harian &amp; bulanan</li>
-          <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-navy-300"></span> Hak akses
+          <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-navy-200"></span> Hak akses
             Admin, Guru, dan Siswa</li>
         </ul>
       </div>
-      <p class="relative text-navy-200/70 text-xs">&copy; 2026 SMKS Muhammadiyah Pakem</p>
+      <p class="relative text-navy-100/80 text-xs">&copy; 2026 SMKS Muhammadiyah Pakem</p>
     </aside>
 
     <!-- Panel kanan: form login -->
-    <main class="flex items-center justify-center p-6 bg-slate-50">
+    <main class="flex items-center justify-center px-6 py-8 sm:p-8 bg-slate-50">
       <div class="w-full max-w-sm mupa-fade-in">
-        <div class="lg:hidden flex items-center gap-3 mb-6">
+        <div class="hidden items-center gap-3 mb-6">
           <img src="/assets/logo1.png" alt="Logo Absensi360" class="w-10 h-10 rounded-lg object-contain shrink-0"
             style="object-fit: contain;">
           <div>
@@ -72,8 +79,24 @@
           </div>
         </div>
 
-        <h2 class="text-2xl font-bold text-slate-800">Masuk</h2>
-        <p class="text-sm text-slate-500 mt-1">Gunakan akun yang diberikan Admin/Kesiswaan.</p>
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-800">Masuk</h2>
+            <p class="text-sm text-slate-500 mt-1">Gunakan akun yang diberikan Admin/Kesiswaan.</p>
+          </div>
+          <button type="button" id="theme-toggle-btn" data-theme-toggle="1"
+            class="mupa-theme-toggle-btn mupa-theme-toggle-btn--surface shrink-0" aria-label="Aktifkan Mode Gelap"
+            title="Aktifkan Mode Gelap" aria-pressed="false" data-theme-state="light">
+            <span data-theme-icon class="inline-flex items-center justify-center">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
+                aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+              </svg>
+            </span>
+            <span data-theme-label>Gelap</span>
+          </button>
+        </div>
 
         <form id="login-form" class="mt-6 space-y-4" novalidate>
           <div>
@@ -102,24 +125,15 @@
           <div id="login-error"
             class="hidden text-sm text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
 
-          <button id="login-btn" type="submit"
-            class="w-full py-2.5 rounded-xl bg-navy-600 hover:bg-navy-700 text-white font-semibold transition disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2">
-            <span id="btn-text">Masuk</span>
-            <span id="btn-loading" class="hidden items-center gap-2"><span class="mupa-spinner"></span>
-              Memproses…</span>
-          </button>
+          <div class="pt-1">
+            <button id="login-btn" type="submit"
+              class="w-full py-2.5 rounded-xl bg-navy-600 hover:bg-navy-700 text-white font-semibold transition disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+              <span id="btn-text">Masuk</span>
+              <span id="btn-loading" class="hidden items-center gap-2"><span class="mupa-spinner"></span>
+                Memproses…</span>
+            </button>
+          </div>
         </form>
-
-        <div class="mt-6 text-xs text-slate-400 leading-relaxed">
-          <span class="font-semibold text-slate-500">Admin:</span> username <code
-            class="px-1 rounded bg-slate-100">admin</code>.<br>
-          <span class="font-semibold text-slate-500">Guru/Siswa:</span> NIS/NIP + password yang diberikan.
-        </div>
-
-        <!-- Forgot password link -->
-        <div class="mt-4 text-center text-sm">
-          <a href="/forgot-password.html" class="text-navy-600 hover:underline">Lupa Password?</a>
-        </div>
       </div>
     </main>
   </div>

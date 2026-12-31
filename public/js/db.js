@@ -22,6 +22,10 @@
     var m = error.message || '';
     if (/jwt|token/i.test(m)) return 'Sesi berakhir. Silakan login kembali.';
     if (/row-level security|RLS|permission/i.test(m)) return 'Anda tidak memiliki izin untuk tindakan ini.';
+    if (/idx_izin_sekolah_pending_uniq|idx_izin_pembelajaran_pending_uniq/i.test(m) ||
+        (/izin_sekolah|izin_pembelajaran|pengajuan izin/i.test(m) && /duplicate key|already exists|unique/i.test(m))) {
+      return 'Pengajuan izin aktif dengan jenis dan periode tersebut sudah ada dan masih menunggu persetujuan.';
+    }
     if (/duplicate key|already exists|unique/i.test(m)) return 'Data dengan NIS/identitas tersebut sudah ada.';
     if (/Failed to fetch|network/i.test(m)) return 'Gagal terhubung ke server. Periksa koneksi internet.';
     if (/Failed to send a request to the Edge Function/i.test(m)) {
@@ -342,15 +346,214 @@
   }
 
   // ---------- SETTINGS ----------
-  async function getSettings() {
-    var r = await sb().from('settings').select('*').eq('id', 'school').maybeSingle();
-    if (r.error) throw new Error(errMsg(r.error));
-    return r.data || null;
+  var SCHOOL_SETTINGS_CACHE_KEY = 'mupa_school_settings_cache';
+
+  function getDefaultSchoolSettings() {
+    var m = window.MUPA || {};
+    var sch = m.school || {};
+    return {
+      id: 'school',
+      nama_sekolah: m.schoolName || 'SMKS Muhammadiyah Pakem',
+      school_lat: isFinite(Number(sch.lat)) ? Number(sch.lat) : -7.663035,
+      school_lng: isFinite(Number(sch.lng)) ? Number(sch.lng) : 110.4143683,
+      parking_radius_m: (Number(sch.radiusM) >= 10) ? Number(sch.radiusM) : 100,
+      jam_masuk: sch.jamMasuk || '07:00',
+      qr_duration_default: Number(m.qrDurationDefault) || 10,
+      logo_url: null,
+      updated_at: null
+    };
   }
-  async function updateSettings(patch) {
-    var r = await sb().from('settings').update(patch).eq('id', 'school').select().maybeSingle();
+
+  function getCachedSettings() {
+    var defs = getDefaultSchoolSettings();
+    try {
+      var raw = localStorage.getItem(SCHOOL_SETTINGS_CACHE_KEY);
+      if (!raw) return defs;
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return defs;
+      return Object.assign({}, defs, parsed);
+    } catch (e) {
+      return defs;
+    }
+  }
+
+  function writeCachedSettings(s) {
+    if (!s || typeof s !== 'object') return;
+    try {
+      localStorage.setItem(SCHOOL_SETTINGS_CACHE_KEY, JSON.stringify({
+        nama_sekolah: s.nama_sekolah || getDefaultSchoolSettings().nama_sekolah,
+        school_lat: s.school_lat,
+        school_lng: s.school_lng,
+        parking_radius_m: s.parking_radius_m,
+        jam_masuk: s.jam_masuk,
+        qr_duration_default: s.qr_duration_default,
+        logo_url: s.logo_url || null,
+        updated_at: s.updated_at || null
+      }));
+    } catch (e) { /* abaikan kuota localStorage */ }
+  }
+
+  function validateSchoolLogoFile(file) {
+    if (!file) throw new Error('Pilih file gambar logo sekolah terlebih dahulu.');
+    var mime = String(file.type || '').toLowerCase();
+    var name = String(file.name || '').toLowerCase();
+    var hasExt = /\.[a-z0-9]+$/i.test(name);
+    var validExt = !hasExt || /\.(jpe?g|png)$/i.test(name);
+    var validMime = !mime || mime === 'image/jpeg' || mime === 'image/jpg' || mime === 'image/png';
+    if (!validMime || !validExt || (!mime && !/\.(jpe?g|png)$/i.test(name))) {
+      throw new Error('Format logo tidak didukung. Gunakan file JPG, JPEG, atau PNG.');
+    }
+    if (typeof file.size !== 'number' || file.size <= 0) {
+      throw new Error('File gambar logo kosong atau tidak valid.');
+    }
+    if (file.size > PROFILE_PHOTO_MAX_BYTES) {
+      throw new Error('Ukuran file logo maksimal 3 MB.');
+    }
+    return true;
+  }
+
+  function normalizeSettingsRows(rows) {
+    var defs = getDefaultSchoolSettings();
+    var list = Array.isArray(rows) ? rows : (rows ? [rows] : []);
+    var schoolRow = list.find(function (x) { return x && x.id === 'school'; }) || null;
+    var logoRow = list.find(function (x) { return x && x.id === 'school_logo'; }) || null;
+    var merged = {
+      id: 'school',
+      nama_sekolah: (schoolRow && schoolRow.nama_sekolah && String(schoolRow.nama_sekolah).trim()) || defs.nama_sekolah,
+      school_lat: (schoolRow && schoolRow.school_lat !== null && schoolRow.school_lat !== undefined && isFinite(Number(schoolRow.school_lat)))
+        ? Number(schoolRow.school_lat) : defs.school_lat,
+      school_lng: (schoolRow && schoolRow.school_lng !== null && schoolRow.school_lng !== undefined && isFinite(Number(schoolRow.school_lng)))
+        ? Number(schoolRow.school_lng) : defs.school_lng,
+      parking_radius_m: (schoolRow && schoolRow.parking_radius_m !== null && schoolRow.parking_radius_m !== undefined && Number(schoolRow.parking_radius_m) >= 10)
+        ? Number(schoolRow.parking_radius_m) : defs.parking_radius_m,
+      jam_masuk: (schoolRow && schoolRow.jam_masuk) || defs.jam_masuk,
+      qr_duration_default: (schoolRow && Number(schoolRow.qr_duration_default)) || defs.qr_duration_default,
+      logo_url: (logoRow && logoRow.nama_sekolah && String(logoRow.nama_sekolah).trim()) ? String(logoRow.nama_sekolah).trim() : null,
+      updated_at: (logoRow && logoRow.updated_at && (!schoolRow || !schoolRow.updated_at || String(logoRow.updated_at) > String(schoolRow.updated_at)))
+        ? logoRow.updated_at
+        : ((schoolRow && schoolRow.updated_at) || (logoRow && logoRow.updated_at) || null)
+    };
+    return merged;
+  }
+
+  async function getSettings() {
+    var r = await sb().from('settings').select('*').in('id', ['school', 'school_logo']);
     if (r.error) throw new Error(errMsg(r.error));
-    return r.data;
+    var merged = normalizeSettingsRows(r.data || []);
+    writeCachedSettings(merged);
+    return merged;
+  }
+
+  async function updateSettings(patch) {
+    var src = patch || {};
+    var schoolPatch = {};
+
+    if (Object.prototype.hasOwnProperty.call(src, 'nama_sekolah') && src.nama_sekolah !== undefined) {
+      var cleanNama = String(src.nama_sekolah || '').trim();
+      if (!cleanNama) throw new Error('Nama sekolah wajib diisi.');
+      schoolPatch.nama_sekolah = cleanNama;
+    }
+    if (Object.prototype.hasOwnProperty.call(src, 'school_lat') && src.school_lat !== undefined) {
+      var latNum = Number(src.school_lat);
+      if (!isFinite(latNum) || latNum < -90 || latNum > 90) {
+        throw new Error('Koordinat latitude tidak valid (-90 sampai 90).');
+      }
+      schoolPatch.school_lat = latNum;
+    }
+    if (Object.prototype.hasOwnProperty.call(src, 'school_lng') && src.school_lng !== undefined) {
+      var lngNum = Number(src.school_lng);
+      if (!isFinite(lngNum) || lngNum < -180 || lngNum > 180) {
+        throw new Error('Koordinat longitude tidak valid (-180 sampai 180).');
+      }
+      schoolPatch.school_lng = lngNum;
+    }
+    if (Object.prototype.hasOwnProperty.call(src, 'parking_radius_m') && src.parking_radius_m !== undefined) {
+      var radNum = Math.round(Number(src.parking_radius_m));
+      if (!isFinite(radNum) || radNum < 10 || radNum > 10000) {
+        throw new Error('Radius geofence harus antara 10 sampai 10000 meter.');
+      }
+      schoolPatch.parking_radius_m = radNum;
+    }
+    if (Object.prototype.hasOwnProperty.call(src, 'jam_masuk') && src.jam_masuk !== undefined) {
+      schoolPatch.jam_masuk = src.jam_masuk;
+    }
+    if (Object.prototype.hasOwnProperty.call(src, 'qr_duration_default') && src.qr_duration_default !== undefined) {
+      schoolPatch.qr_duration_default = src.qr_duration_default;
+    }
+
+    var hasLogoPatch = Object.prototype.hasOwnProperty.call(src, 'logo_url') && src.logo_url !== undefined;
+    var cleanLogo = null;
+    if (hasLogoPatch) {
+      var rawLogo = src.logo_url === null ? '' : String(src.logo_url).trim();
+      if (rawLogo) {
+        var validDataLogo = /^data:image\/(jpeg|jpg|png);base64,[A-Za-z0-9+/=]+$/i.test(rawLogo) && rawLogo.length <= 200000;
+        var validHttpLogo = /^https?:\/\//i.test(rawLogo);
+        if (!validDataLogo && !validHttpLogo) {
+          throw new Error('Format URL atau gambar logo sekolah tidak valid.');
+        }
+        cleanLogo = rawLogo;
+      }
+    }
+
+    if (Object.keys(schoolPatch).length > 0) {
+      // Ambil nilai saat ini terlebih dahulu agar pembaruan parsial tidak menimpa kolom lain saat upsert
+      var curSchool = null;
+      try {
+        var curRes = await sb().from('settings').select('*').eq('id', 'school').maybeSingle();
+        if (!curRes.error && curRes.data) curSchool = curRes.data;
+      } catch (e) { /* lanjutkan dengan default */ }
+      var defs = getDefaultSchoolSettings();
+      var baseSchool = curSchool || {
+        id: 'school',
+        nama_sekolah: defs.nama_sekolah,
+        school_lat: defs.school_lat,
+        school_lng: defs.school_lng,
+        parking_radius_m: defs.parking_radius_m,
+        jam_masuk: defs.jam_masuk,
+        qr_duration_default: defs.qr_duration_default
+      };
+      var upsertSchoolRow = Object.assign({}, baseSchool, schoolPatch, { id: 'school' });
+      var r = await sb().from('settings').upsert(upsertSchoolRow, { onConflict: 'id' }).select().maybeSingle();
+      if (r.error) throw new Error(errMsg(r.error, 'Gagal menyimpan pengaturan sekolah.'));
+    }
+
+    if (hasLogoPatch) {
+      var rLogo = await sb().from('settings').upsert(
+        { id: 'school_logo', nama_sekolah: cleanLogo },
+        { onConflict: 'id' }
+      ).select().maybeSingle();
+      if (rLogo.error) throw new Error(errMsg(rLogo.error, 'Gagal menyimpan logo sekolah.'));
+    }
+
+    var latest = await getSettings();
+    try {
+      if (typeof BroadcastChannel === 'function') {
+        var ch = new BroadcastChannel('mupa-school-settings');
+        ch.postMessage({ type: 'school-settings-updated', updated_at: latest.updated_at || new Date().toISOString() });
+        ch.close();
+      }
+    } catch (bcErr) { /* abaikan bila BroadcastChannel tidak didukung */ }
+    return latest;
+  }
+
+  function subscribeSettings(onEvent) {
+    try {
+      var client = sb();
+      if (!client || typeof client.channel !== 'function') return null;
+      var ch = client.channel('mupa-school-settings-' + Date.now().toString(36))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, function (payload) {
+          if (typeof onEvent === 'function') onEvent(payload);
+        });
+      if (typeof ch.subscribe === 'function') ch.subscribe();
+      return function unsubscribe() {
+        try {
+          if (typeof client.removeChannel === 'function') client.removeChannel(ch);
+          else if (typeof ch.unsubscribe === 'function') ch.unsubscribe();
+        } catch (e) { /* abaikan cleanup */ }
+      };
+    } catch (e) {
+      return null;
+    }
   }
 
   // ---------- SESI PRESENSI (guru) ----------
@@ -851,6 +1054,192 @@
     }
   }
 
+  // ---------- FITUR IZIN (IZIN SEKOLAH & IZIN PELAJARAN) ----------
+  var IZIN_SCHEMA_ERR_MSG = 'Skema Fitur Izin belum aktif di database. Jalankan migrasi supabase/fitur_izin.sql terlebih dahulu.';
+  var IZIN_STATUS_MAP = {
+    menunggu: 'Menunggu Persetujuan',
+    disetujui: 'Disetujui',
+    ditolak: 'Ditolak',
+    dibatalkan: 'Dibatalkan'
+  };
+  var IZIN_SEKOLAH_JENIS_MAP = {
+    tidak_masuk: 'Izin tidak masuk satu hari penuh',
+    terlambat: 'Izin terlambat masuk sekolah',
+    pulang_awal: 'Izin pulang lebih awal'
+  };
+
+  function isMissingIzinSchema(error) {
+    var msg = String((error && error.message) || '');
+    var code = String((error && error.code) || '');
+    return code === '42P01' || code === 'PGRST205' || code === 'PGRST202' || code === '42883' ||
+      /(?:izin_sekolah|izin_pembelajaran|list_guru_mapel_for_izin|get_wali_kelas_students|ajukan_izin_|proses_izin_|batalkan_izin_).*(?:does not exist|Could not find)/i.test(msg);
+  }
+
+  function formatIzinStatusLabel(status) {
+    var k = String(status || '').trim().toLowerCase();
+    return IZIN_STATUS_MAP[k] || (status ? String(status) : '-');
+  }
+
+  function formatJenisIzinSekolahLabel(jenis) {
+    var k = String(jenis || '').trim().toLowerCase();
+    return IZIN_SEKOLAH_JENIS_MAP[k] || (jenis ? String(jenis) : '-');
+  }
+
+  async function listGuruMapelForIzin() {
+    var r = await sb().rpc('list_guru_mapel_for_izin');
+    if (r.error) {
+      if (isMissingIzinSchema(r.error)) throw new Error(IZIN_SCHEMA_ERR_MSG);
+      throw new Error(errMsg(r.error, 'Gagal memuat daftar guru pengampu.'));
+    }
+    return Array.isArray(r.data) ? r.data : [];
+  }
+
+  async function getWaliKelasStudents() {
+    var r = await sb().rpc('get_wali_kelas_students');
+    if (r.error) {
+      if (isMissingIzinSchema(r.error)) throw new Error(IZIN_SCHEMA_ERR_MSG);
+      throw new Error(errMsg(r.error, 'Gagal memuat daftar siswa kelas perwalian.'));
+    }
+    return Array.isArray(r.data) ? r.data : [];
+  }
+
+  async function listIzinSekolah(filter) {
+    filter = filter || {};
+    var q = sb().from('izin_sekolah').select('*');
+    if (filter.siswaId) q = q.eq('siswa_id', filter.siswaId);
+    if (filter.kelasId) q = q.eq('kelas_id', filter.kelasId);
+    if (filter.status) q = q.eq('status', filter.status);
+    if (filter.jenisIzin) q = q.eq('jenis_izin', filter.jenisIzin);
+    if (filter.tanggal) q = q.eq('tanggal', filter.tanggal);
+    if (filter.fromYmd) q = q.gte('tanggal', filter.fromYmd);
+    if (filter.toYmd) q = q.lte('tanggal', filter.toYmd);
+    var r = await q.order('tanggal', { ascending: false }).order('created_at', { ascending: false });
+    if (r.error) {
+      if (isMissingIzinSchema(r.error)) throw new Error(IZIN_SCHEMA_ERR_MSG);
+      throw new Error(errMsg(r.error, 'Gagal memuat data izin sekolah.'));
+    }
+    return r.data || [];
+  }
+
+  async function ajukanIzinSekolah(payload) {
+    payload = payload || {};
+    var r = await sb().rpc('ajukan_izin_sekolah', {
+      p_jenis_izin: payload.jenis_izin,
+      p_tanggal: payload.tanggal,
+      p_jam_perkiraan: payload.jam_perkiraan || null,
+      p_alasan: payload.alasan,
+      p_bukti_url: payload.bukti_url || null
+    });
+    if (r.error) {
+      if (isMissingIzinSchema(r.error)) throw new Error(IZIN_SCHEMA_ERR_MSG);
+      throw new Error(errMsg(r.error, 'Gagal mengirim pengajuan izin sekolah.'));
+    }
+    return r.data;
+  }
+
+  async function batalkanIzinSekolah(izinId) {
+    var r = await sb().rpc('batalkan_izin_sekolah', { p_izin_id: izinId });
+    if (r.error) {
+      if (isMissingIzinSchema(r.error)) throw new Error(IZIN_SCHEMA_ERR_MSG);
+      throw new Error(errMsg(r.error, 'Gagal membatalkan pengajuan izin sekolah.'));
+    }
+    return r.data;
+  }
+
+  async function prosesIzinSekolah(izinId, keputusan, catatan) {
+    var r = await sb().rpc('proses_izin_sekolah', {
+      p_izin_id: izinId,
+      p_keputusan: keputusan,
+      p_catatan: catatan || null
+    });
+    if (r.error) {
+      if (isMissingIzinSchema(r.error)) throw new Error(IZIN_SCHEMA_ERR_MSG);
+      throw new Error(errMsg(r.error, 'Gagal memproses persetujuan izin sekolah.'));
+    }
+    return r.data;
+  }
+
+  async function listIzinPembelajaran(filter) {
+    filter = filter || {};
+    var q = sb().from('izin_pembelajaran').select('*');
+    if (filter.siswaId) q = q.eq('siswa_id', filter.siswaId);
+    if (filter.guruId) q = q.eq('guru_id', filter.guruId);
+    if (filter.kelasId) q = q.eq('kelas_id', filter.kelasId);
+    if (filter.status) q = q.eq('status', filter.status);
+    if (Array.isArray(filter.statuses) && filter.statuses.length) q = q.in('status', filter.statuses);
+    if (filter.tanggal) q = q.eq('tanggal', filter.tanggal);
+    if (filter.fromYmd) q = q.gte('tanggal', filter.fromYmd);
+    if (filter.toYmd) q = q.lte('tanggal', filter.toYmd);
+    var r = await q.order('tanggal', { ascending: false }).order('created_at', { ascending: false });
+    if (r.error) {
+      if (isMissingIzinSchema(r.error)) throw new Error(IZIN_SCHEMA_ERR_MSG);
+      throw new Error(errMsg(r.error, 'Gagal memuat data izin pelajaran.'));
+    }
+    return r.data || [];
+  }
+
+  async function ajukanIzinPembelajaran(payload) {
+    payload = payload || {};
+    var r = await sb().rpc('ajukan_izin_pembelajaran', {
+      p_mapel_id: payload.mapel_id,
+      p_guru_id: payload.guru_id,
+      p_tanggal: payload.tanggal,
+      p_jam_pelajaran: payload.jam_pelajaran,
+      p_alasan: payload.alasan,
+      p_bukti_url: payload.bukti_url || null
+    });
+    if (r.error) {
+      if (isMissingIzinSchema(r.error)) throw new Error(IZIN_SCHEMA_ERR_MSG);
+      throw new Error(errMsg(r.error, 'Gagal mengirim pengajuan izin pelajaran.'));
+    }
+    return r.data;
+  }
+
+  async function batalkanIzinPembelajaran(izinId) {
+    var r = await sb().rpc('batalkan_izin_pembelajaran', { p_izin_id: izinId });
+    if (r.error) {
+      if (isMissingIzinSchema(r.error)) throw new Error(IZIN_SCHEMA_ERR_MSG);
+      throw new Error(errMsg(r.error, 'Gagal membatalkan pengajuan izin pelajaran.'));
+    }
+    return r.data;
+  }
+
+  async function prosesIzinPembelajaran(izinId, keputusan, catatan) {
+    var r = await sb().rpc('proses_izin_pembelajaran', {
+      p_izin_id: izinId,
+      p_keputusan: keputusan,
+      p_catatan: catatan || null
+    });
+    if (r.error) {
+      if (isMissingIzinSchema(r.error)) throw new Error(IZIN_SCHEMA_ERR_MSG);
+      throw new Error(errMsg(r.error, 'Gagal memproses persetujuan izin pelajaran.'));
+    }
+    return r.data;
+  }
+
+  function subscribeIzin(onEvent) {
+    try {
+      var client = sb();
+      if (!client || typeof client.channel !== 'function') return null;
+      var ch = client.channel('mupa-izin-sync-' + Date.now().toString(36))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'izin_sekolah' }, function (payload) {
+          if (typeof onEvent === 'function') onEvent('izin_sekolah', payload);
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'izin_pembelajaran' }, function (payload) {
+          if (typeof onEvent === 'function') onEvent('izin_pembelajaran', payload);
+        });
+      if (typeof ch.subscribe === 'function') ch.subscribe();
+      return function unsubscribe() {
+        try {
+          if (typeof client.removeChannel === 'function') client.removeChannel(ch);
+          else if (typeof ch.unsubscribe === 'function') ch.unsubscribe();
+        } catch (e) { /* abaikan cleanup channel */ }
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
   window.DB = {
     errMsg: errMsg,
     // profiles / users
@@ -872,8 +1261,24 @@
     listMyInformasiReads: listMyInformasiReads,
     markInformasiRead: markInformasiRead,
     subscribeInformasiSekolah: subscribeInformasiSekolah,
+    // izin siswa (izin sekolah & izin pelajaran)
+    formatIzinStatusLabel: formatIzinStatusLabel,
+    formatJenisIzinSekolahLabel: formatJenisIzinSekolahLabel,
+    listGuruMapelForIzin: listGuruMapelForIzin,
+    getWaliKelasStudents: getWaliKelasStudents,
+    listIzinSekolah: listIzinSekolah,
+    ajukanIzinSekolah: ajukanIzinSekolah,
+    batalkanIzinSekolah: batalkanIzinSekolah,
+    prosesIzinSekolah: prosesIzinSekolah,
+    listIzinPembelajaran: listIzinPembelajaran,
+    ajukanIzinPembelajaran: ajukanIzinPembelajaran,
+    batalkanIzinPembelajaran: batalkanIzinPembelajaran,
+    prosesIzinPembelajaran: prosesIzinPembelajaran,
+    subscribeIzin: subscribeIzin,
     // settings
     getSettings: getSettings, updateSettings: updateSettings,
+    getCachedSettings: getCachedSettings, getDefaultSchoolSettings: getDefaultSchoolSettings,
+    validateSchoolLogoFile: validateSchoolLogoFile, subscribeSettings: subscribeSettings,
     // sesi
     createSession: createSession, listSessionsByGuru: listSessionsByGuru,
     listActiveSessions: listActiveSessions, closeSession: closeSession,

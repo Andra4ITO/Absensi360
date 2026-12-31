@@ -2,7 +2,7 @@
  * sw.js — Service Worker PWA Sistem Presensi Digital MUPA
  * ------------------------------------------------------------
  * STRATEGI STABIL & ANTI-REDIRECT / ANTI-STALE:
- *   1. Versi cache eksplisit (`CACHE = 'mupa-pwa-20261208-v5'`).
+ *   1. Versi cache eksplisit (`CACHE = 'mupa-pwa-20261228-v7'`).
  *      Semua cache lama otomatis dihapus saat event `activate`.
  *   2. APP_SHELL memakai clean URLs (`'/'`, `'/offline'`) agar
  *      selaras dengan Firebase Hosting `"cleanUrls": true` (200 OK).
@@ -22,7 +22,7 @@
  *   6. Aset gambar/ikon statis (`/assets/*`):
  *      - Stale-While-Revalidate.
  * ============================================================ */
-var CACHE_VERSION = '20261208-v5';
+var CACHE_VERSION = '20261228-v7';
 var CACHE = 'mupa-pwa-' + CACHE_VERSION;
 var IS_LOCALHOST = typeof self !== 'undefined' && self.location &&
   (self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1');

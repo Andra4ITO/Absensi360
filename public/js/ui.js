@@ -218,6 +218,113 @@
     });
   }
 
+  // ---------- Tema Light / Dark Mode ----------
+  var THEME_STORAGE_KEY = 'mupa_theme';
+  var ICON_SUN = '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>';
+  var ICON_MOON = '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>';
+
+  function getSavedTheme() {
+    try {
+      return localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
+    } catch (e) {
+      return 'light';
+    }
+  }
+
+  function syncThemeButtons(currentTheme) {
+    var mode = currentTheme === 'dark' ? 'dark' : 'light';
+    var isDark = mode === 'dark';
+    var label = isDark ? 'Aktifkan Mode Terang' : 'Aktifkan Mode Gelap';
+    var shortText = isDark ? 'Terang' : 'Gelap';
+    var btns = document.querySelectorAll('[data-theme-toggle]');
+    btns.forEach(function (btn) {
+      btn.setAttribute('aria-label', label);
+      btn.setAttribute('title', label);
+      btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+      btn.setAttribute('data-theme-state', mode);
+      var iconSlot = btn.querySelector('[data-theme-icon]');
+      if (iconSlot) {
+        iconSlot.innerHTML = isDark ? ICON_SUN : ICON_MOON;
+      }
+      var textSlot = btn.querySelector('[data-theme-label]');
+      if (textSlot) {
+        textSlot.textContent = shortText;
+      }
+    });
+  }
+
+  function applyTheme(theme, persist) {
+    var mode = theme === 'dark' ? 'dark' : 'light';
+    var isDark = mode === 'dark';
+    var rootEl = document.documentElement;
+    if (rootEl) {
+      rootEl.setAttribute('data-theme', mode);
+      rootEl.classList.toggle('dark', isDark);
+    }
+    var metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isDark ? '#0B1424' : '#1E3A5F');
+    }
+    if (persist !== false) {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, mode);
+      } catch (e) { /* abaikan storage penuh/privat */ }
+    }
+    syncThemeButtons(mode);
+    return mode;
+  }
+
+  function toggleTheme() {
+    var next = getSavedTheme() === 'dark' ? 'light' : 'dark';
+    return applyTheme(next, true);
+  }
+
+  function themeToggleButtonHtml(options) {
+    options = options || {};
+    var variant = options.variant === 'surface' ? 'mupa-theme-toggle-btn--surface' : 'mupa-theme-toggle-btn--header';
+    var showLabel = Boolean(options.showLabel);
+    var mode = getSavedTheme();
+    var isDark = mode === 'dark';
+    var label = isDark ? 'Aktifkan Mode Terang' : 'Aktifkan Mode Gelap';
+    var shortText = isDark ? 'Terang' : 'Gelap';
+    return '<button type="button" id="' + esc(options.id || 'theme-toggle-btn') + '" data-theme-toggle="1" ' +
+      'class="mupa-theme-toggle-btn ' + variant + ' shrink-0" ' +
+      'aria-label="' + esc(label) + '" title="' + esc(label) + '" aria-pressed="' + (isDark ? 'true' : 'false') + '" data-theme-state="' + mode + '">' +
+      '<span data-theme-icon class="inline-flex items-center justify-center">' + (isDark ? ICON_SUN : ICON_MOON) + '</span>' +
+      (showLabel ? '<span data-theme-label>' + esc(shortText) + '</span>' : '') +
+      '</button>';
+  }
+
+  applyTheme(getSavedTheme(), false);
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('[data-theme-toggle]') : null;
+    if (!btn) return;
+    e.preventDefault();
+    toggleTheme();
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      applyTheme(getSavedTheme(), false);
+    });
+  }
+
+  window.addEventListener('storage', function (e) {
+    if (e && e.key === THEME_STORAGE_KEY) {
+      applyTheme(getSavedTheme(), false);
+    }
+  });
+
+  window.MUPATheme = {
+    STORAGE_KEY: THEME_STORAGE_KEY,
+    getTheme: getSavedTheme,
+    applyTheme: applyTheme,
+    toggleTheme: toggleTheme,
+    syncButtons: function () { syncThemeButtons(getSavedTheme()); },
+    buttonHtml: themeToggleButtonHtml
+  };
+
   // ---------- Ekspor ----------
   window.UI = {
     esc: esc, toast: toast, showLoading: showLoading, hideLoading: hideLoading,
